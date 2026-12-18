@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>标小净</title><style>html{color-scheme:light dark}body{margin:0;padding:0;font-family:system-ui}</style></head><body>
+<div id="bid-glass" lang="zh-CN" aria-label="标小净">
+<style>
+#bid-glass{color-scheme:light dark;--ink:light-dark(#12223f,#edf4ff);--mut:light-dark(#576884,#b1c2dc);--surface:light-dark(#ffffff,#131d2d);--line:light-dark(#dce5f1,#32425a);--quiet:light-dark(#f5f8fd,#1c2a41);--brand:light-dark(#2359e7,#3162ed);--link:light-dark(#2456d9,#96b3ff);--green:light-dark(#06795c,#65dfb8);--gold:light-dark(#975212,#ffcd83);--tint:light-dark(#eff6ff,#182848);--round:14px;font:400 15px/1.55 "Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:0;background:var(--surface);color:var(--ink);border-radius:22px;border:1px solid var(--line);overflow:hidden;container-type:inline-size;position:relative;text-align:left;isolation:isolate;-webkit-font-smoothing:antialiased}
+#bid-glass *{box-sizing:border-box}
+#bid-glass [hidden]{display:none!important}
+#bid-glass button{border:0;background:transparent;color:inherit;font:inherit;padding:0;line-height:1.4;min-width:0;margin:0;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s,background-color .16s,color .16s}
+#bid-glass button:not(:disabled){cursor:pointer}
+#bid-glass button:not(:disabled):active{transform:scale(.98)}
+#bid-glass svg{display:block;max-width:100%;flex-shrink:0}
+#bid-glass .sym{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bid-glass h1,#bid-glass h2,#bid-glass p{color:inherit;font-family:inherit;line-height:1.55;margin:0;letter-spacing:0}
+#bid-glass .bar,#bid-glass .name,#bid-glass .hint,#bid-glass .btline,#bid-glass .line,#bid-glass .meta,#bid-glass .docline{display:flex;align-items:center}
+#bid-glass .bar{justify-content:space-between;gap:8px;padding:18px clamp(14px,4cqw,38px) 13px}
+#bid-glass .name{font-size:17px;font-weight:660;letter-spacing:.1px;gap:9px;white-space:nowrap}
+#bid-glass .logo{width:30px;height:32px}
+#bid-glass .tag{border:1px solid var(--line);color:var(--mut);font-size:11px;font-weight:450;padding:1px 6px;border-radius:5px}
+#bid-glass .small{color:var(--mut);font-size:13px;min-height:38px;padding:0 10px;border-radius:10px;gap:6px;font-weight:500}
+#bid-glass .small:hover,#bid-glass .fog:hover{color:var(--link);background:var(--quiet)}
+#bid-glass .scene{min-height:440px;padding:8px clamp(14px,4cqw,38px) 12px;display:grid;align-items:stretch}
+#bid-glass .pane{position:relative;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;padding:24px 0;animation:bg-appear .25s ease-out}
+#bid-glass .landing{border-radius:20px;isolation:isolate;background:radial-gradient(ellipse at 50% 16%,light-dark(#dcecff,#233b72) 0%,transparent 64%),linear-gradient(180deg,var(--tint),var(--surface) 98%);border:1.5px dashed light-dark(#acc7f5,#3b5986);padding:24px 16px 34px;transition:background .2s}
+#bid-glass .landing:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,light-dark(#7fa4dc66,#82a9ff50) .85px,transparent 1px) 0 0/17px 17px;mask-image:linear-gradient(to bottom,#000 0%,transparent 68%);border-radius:inherit}
+#bid-glass .landing.drag{border-color:var(--brand);box-shadow:inset 0 0 0 3px var(--brand)}
+#bid-glass .hero{width:min(280px,100%);height:auto;margin:0 0 8px;overflow:visible;transition:transform .25s ease}
+#bid-glass .landing:hover .hero{transform:translateY(-3px)}
+#bid-glass .headline{font-size:clamp(23px,4cqw,30px);line-height:1.34;letter-spacing:-.55px;font-weight:680;text-wrap:balance}
+#bid-glass .sub{font-size:14px;color:var(--mut);margin-top:9px;line-height:1.7;text-wrap:pretty}
+#bid-glass .btline{gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap;max-width:100%}
+#bid-glass .mainact,#bid-glass .fog{min-height:46px;border-radius:var(--round);font-size:15px;font-weight:580;line-height:1.45;min-width:128px;padding:11px 23px}
+#bid-glass .mainact{color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--brand),white 12%),var(--brand));box-shadow:0 6px 13px -5px #1e50cc65,0 1px 2px #14379426,inset 0 1px 0 #ffffff40,inset 0 0 0 1px #1d49c548}
+#bid-glass .mainact:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#bid-glass .fog{background:var(--surface);border:1px solid var(--line);font-weight:500;box-shadow:0 2px 3px #0c3d8710}
+#bid-glass .hint{color:var(--mut);justify-content:center;gap:7px;flex-wrap:wrap;font-size:12px;line-height:1.6;padding:6px 12px 20px}
+#bid-glass .hint .sym{height:15px;width:15px;color:var(--green)}
+#bid-glass .sep{width:3px;height:3px;background:currentColor;opacity:.5;border-radius:100%;margin:0 2px}
+#bid-glass .inner{width:min(100%,490px);min-width:0;text-align:center}
+#bid-glass .paper,#bid-glass .receipt{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;margin-top:21px;box-shadow:0 3px 10px #124f9c06}
+#bid-glass .docline{min-height:60px;padding:12px 18px;background:var(--quiet);gap:12px;font-size:14px;font-weight:600}
+#bid-glass .docline .meta{flex:1;min-width:0;display:block;overflow-wrap:anywhere}
+#bid-glass .meta small{display:block;color:var(--mut);font-size:12px;font-weight:420;margin-top:2px}
+#bid-glass .docline .ext{width:30px;flex:0 0 30px;color:#fff;background:linear-gradient(155deg,#6095fb,#2257dd);border-radius:6px;font-weight:700;text-align:center;line-height:34px;font-family:"Segoe UI",sans-serif}
+#bid-glass .docline .pdf{background:linear-gradient(155deg,#eb775d,#cd4336);font-size:11px}
+#bid-glass .line{margin:0 19px;padding:10px 0;min-height:42px;font-size:14px;gap:16px;justify-content:space-between;border-bottom:1px solid var(--line);line-height:1.6}
+#bid-glass .line:last-child{border-bottom:none}
+#bid-glass .line span{color:var(--mut);flex-shrink:0}
+#bid-glass .line b{font-weight:520;text-align:right;overflow-wrap:anywhere}
+#bid-glass .except{background:light-dark(#fff7e9,#332b21);color:var(--gold);border-top:1px solid light-dark(#f5e4c4,#624e39);padding:11px 18px;font-size:13px}
+#bid-glass .except b{font-weight:620}
+#bid-glass .subact{color:var(--link);min-height:40px;font-size:14px;padding:4px 10px;border-radius:10px}
+#bid-glass .subact:hover{background:var(--quiet)}
+#bid-glass .spinner{position:relative;margin:0 auto 24px;width:104px;height:104px;display:grid;place-items:center;color:var(--link);background:var(--tint);border-radius:50%}
+#bid-glass .spinner:before{content:"";position:absolute;inset:0;border:3px solid transparent;border-top-color:var(--brand);border-right-color:var(--brand);border-radius:50%;animation:bg-spin .95s linear infinite}
+#bid-glass .spinner .sym{width:40px;height:40px;stroke-width:1.5}
+#bid-glass .okart{width:166px;height:auto;margin:0 auto 12px}
+#bid-glass .approved{color:var(--green)}
+#bid-glass .warn{color:var(--gold)}
+#bid-glass .notice{margin:0 auto 17px;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;color:var(--gold);background:light-dark(#fff2d7,#3c2b1c)}
+#bid-glass .notice .sym{width:32px;height:32px}
+#bid-glass .summ{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:14px;justify-content:center;flex-wrap:wrap}
+#bid-glass .summ span{display:inline-flex;align-items:center;gap:4px}
+#bid-glass .summ .sym{width:16px;height:16px;color:var(--green);stroke-width:2}
+#bid-glass .mini{font-size:12px;color:var(--mut);margin:8px 0 0}
+#bid-glass .receipt{margin-bottom:12px;padding:6px 0}
+#bid-glass .receipt .line{font-size:13px}
+#bid-glass .path{padding:12px 18px;text-align:left;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+@keyframes bg-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes bg-spin{to{transform:rotate(360deg)}}
+@container(max-width:470px){#bid-glass .scene{min-height:408px}#bid-glass .landing{padding:24px 8px}#bid-glass .hero{max-width:218px}#bid-glass .name{font-size:16px;gap:6px}#bid-glass .logo{width:25px}#bid-glass .small{font-size:12px;padding:0 4px}#bid-glass .btline{gap:8px;margin-top:19px}#bid-glass .mainact,#bid-glass .fog{min-width:0;padding:10px 16px;font-size:14px}#bid-glass .sub{font-size:13px}#bid-glass .line{font-size:13px;margin:0 13px}#bid-glass .docline{padding:11px 14px}#bid-glass .tag{display:none}#bid-glass .hint{font-size:11.5px;padding-bottom:14px}#bid-glass .hint .sep{margin:0}#bid-glass .landing .sub{max-width:230px}}
+@container(max-width:355px){#bid-glass .btline{gap:6px}#bid-glass .mainact,#bid-glass .fog{padding:10px 12px}#bid-glass .hint{gap:5px}#bid-glass .summ{gap:8px}}
+@container(max-width:470px){#bid-glass .tag{display:inline-flex;font-size:10.5px;padding:1px 4px}}
+@container(max-width:360px){#bid-glass .name{font-size:14px}#bid-glass .logo{width:21px}#bid-glass .small{gap:4px;padding:0 2px}#bid-glass .small .sym{width:15px}#bid-glass .bar{padding-left:12px;padding-right:12px}}
+@media(prefers-reduced-motion:reduce){#bid-glass *{animation:none!important;transition:none!important}}
+
+#bid-glass{min-height:100vh;border:0;border-radius:0;display:flex;flex-direction:column}
+#bid-glass .scene{flex:1;grid-template-columns:minmax(0,1fr)}
+#bid-glass .inner{width:min(100%,520px)}
+#bid-glass .btline+.mini{margin-top:12px}
+#bid-glass summary{cursor:pointer;color:var(--link)}
+#bid-glass .path,#bid-glass .except,#bid-glass .sub,#bid-glass .reading{overflow-wrap:anywhere}
+#bid-glass .reading{text-align:left;font-size:14px;width:min(100%,660px);min-width:0;margin:auto}
+#bid-glass .reading .headline{text-align:center}
+#bid-glass .reading>.sub{text-align:center;margin-bottom:18px}
+#bid-glass .reading .paper{margin:10px 0}
+#bid-glass .reading summary{padding:14px 17px;background:var(--quiet);color:var(--ink)}
+#bid-glass .reading summary span{float:right;margin-left:8px;font-size:13px}
+#bid-glass .reading .line{font-size:13px}
+#bid-glass .reading .line b{white-space:pre-wrap;unicode-bidi:plaintext}
+#bid-glass .reading .record{margin:0 18px;padding:13px 0;font-size:14px;border-bottom:1px solid var(--line)}
+#bid-glass .record pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:4px 0;unicode-bidi:plaintext}
+#bid-glass .record small{display:block;font-size:12px;color:var(--mut)}
+#bid-glass .record small.warn{color:var(--gold)}
+#bid-glass .tools{margin-top:7px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+#bid-glass .muted{color:var(--mut)}
+#bid-glass .line span{flex-shrink:1;overflow-wrap:anywhere}
+#bid-glass .line b{min-width:0}
+#bid-glass .line.preview b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:65%}
+#bid-glass .progress{margin:19px auto 2px;height:5px;background:var(--quiet);border-radius:8px;overflow:hidden;width:190px}
+#bid-glass .progress i{display:block;height:100%;background:var(--brand);transition:width .2s ease}
+#bid-glass .reading .btline{position:sticky;bottom:0;background:var(--surface);padding:14px 0;border-top:1px solid var(--line)}
+#bid-glass button:disabled{opacity:.55}
+#bid-glass :focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#bid-glass .docline .excel{background:linear-gradient(155deg,#27b084,#058360)}
+#bid-glass .scope{font-size:12px;color:var(--mut);margin-top:9px}
+#bid-glass .info-text{font-size:13px;margin:8px 0;text-align:left;color:var(--mut)}
+#bid-glass .info-text p{margin-top:5px}
+#bid-glass .scope-note{margin:14px auto 0;text-align:left;padding:14px 18px;border-radius:14px;background:var(--quiet);font-size:14px;color:var(--mut)}
+#bid-glass .scope-note strong{display:block;font-weight:600;color:var(--ink);margin-bottom:4px}
+#bid-glass .heading-note{margin:10px 0;padding:10px 14px;background:var(--quiet);border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+@media(max-height:570px){#bid-glass .scene{min-height:355px} #bid-glass .hero{width:200px} #bid-glass .pane{padding:13px 0}}
+#bid-glass .landing{padding-block:12px 19px}
+#bid-glass .landing .hero{width:min(239px,60vw)}
+#bid-glass .landing .btline{margin-top:21px}
+#bid-glass button.mini-catalog{display:grid;grid-template-columns:1fr .9fr 1.3fr .9fr;gap:13px 22px;max-width:100%;width:542px;margin:30px auto 0;padding:16px 10px 2px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+#bid-glass .mini-catalog span{display:flex;align-items:center;gap:7px;white-space:nowrap;justify-content:flex-start}
+#bid-glass .mini-catalog .sym{width:16px;height:16px;color:var(--link)}
+#bid-glass .mini-catalog:hover{color:var(--link)}
+#bid-glass .full-scope{margin:auto;width:min(100%,720px);min-width:0;text-align:center}
+#bid-glass .full-scope .headline{font-size:25px}
+#bid-glass .scope-list{display:grid;grid-template-columns:1fr 1fr;column-gap:29px;text-align:left;margin:14px auto}
+#bid-glass .scope-list section{padding:11px 0;display:grid;grid-template-columns:25px 1fr;gap:3px 6px;border-bottom:1px solid var(--line)}
+#bid-glass .scope-list .sym{width:19px;height:19px;margin-top:2px;color:var(--link)}
+#bid-glass .scope-list p{grid-column:2;font-size:12.5px;color:var(--mut);line-height:1.6}
+#bid-glass .scope-list b{font-size:14px}
+#bid-glass .full-scope .btline{margin-top:16px}
+#bid-glass .audit{width:min(100%,622px);min-width:0;margin:auto}
+#bid-glass .audit-head{display:flex;align-items:center;gap:15px;margin:0 3px 16px}
+#bid-glass .scanner{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;color:var(--link);border-radius:16px;background:var(--tint)}
+#bid-glass .scanner:after{position:absolute;content:"";inset:14px 10px auto;height:2px;background:linear-gradient(90deg,transparent,#508aff,transparent);box-shadow:0 2px 7px #4a81ff66;animation:bp-travel 1.65s ease-in-out infinite alternate}
+@keyframes bp-travel{to{transform:translateY(23px)}}
+#bid-glass .scanner .sym{width:27px;height:27px}
+#bid-glass .audit-title{flex:1;min-width:0}
+#bid-glass .audit-title h2{font-size:22px;font-weight:650;line-height:1.4}
+#bid-glass .audit-title p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:13px;margin-top:3px}
+#bid-glass .tally{font:600 15px "Segoe UI";color:var(--link);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bid-glass .checklist{border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--surface);box-shadow:0 5px 22px #20459708}
+#bid-glass .audit-line{display:grid;grid-template-columns:21px 114px 1fr auto;align-items:center;gap:10px;min-height:43px;padding:5px 16px;text-align:left;position:relative;font-size:13px}
+#bid-glass .audit-line+.audit-line{border-top:1px solid var(--line)}
+#bid-glass .audit-line .sym{color:var(--mut);width:17px;height:17px}
+#bid-glass .audit-line b{font-weight:570;font-size:14px}
+#bid-glass .audit-line small{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+#bid-glass .audit-line em{font-size:12px;font-style:normal;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--mut)}
+#bid-glass .audit-line em .sym{color:inherit;width:15px;height:15px;stroke-width:2.2}
+#bid-glass .audit-line[data-state="waiting"]{opacity:.64}
+#bid-glass .audit-line[data-state="review"] em,#bid-glass .audit-line[data-state="limited"] em,#bid-glass .audit-line[data-state="retained"] em{color:var(--gold)}
+#bid-glass .audit-line[data-state="checked"] em .sym,#bid-glass .audit-line[data-state="removed"] em{color:var(--green)}
+#bid-glass .audit-line[data-state="found"] em{color:var(--link)}
+#bid-glass .audit-line[data-state="live"]{background:var(--tint);box-shadow:inset 3px 0 var(--brand);overflow:hidden}
+#bid-glass .audit-line[data-state="live"]:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#638ef51f 52%,transparent 80%);animation:bp-sweep 1s linear infinite}
+#bid-glass .audit-line[data-state="live"] :is(b,em,.sym){color:var(--link)}
+#bid-glass .audit-line[data-state="live"] em:before{content:"";border-radius:50%;height:11px;width:11px;border:2px solid currentColor;border-right-color:transparent;animation:bg-spin .72s linear infinite}
+#bid-glass .audit-line.done em{animation:bg-appear .2s ease-out}
+#bid-glass .audit-meter{height:4px;background:var(--quiet);overflow:hidden}
+#bid-glass .audit-meter i{display:block;height:100%;background:linear-gradient(90deg,#80b1ff,var(--brand));transition:width .15s;width:0;border-radius:5px}
+#bid-glass .audit-meter.idle i{width:35%;animation:bp-sweep 1.25s linear infinite}
+@keyframes bp-sweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+#bid-glass .audit-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 3px 0;font-size:13px;color:var(--mut)}
+#bid-glass .audit-bottom.comparing span{font-weight:500;color:var(--link)}
+#bid-glass .audit-bottom button{flex:none;min-height:34px}
+#bid-glass .paper .checklist{border:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line)}
+#bid-glass .paper .audit-line{min-height:36px}
+#bid-glass .paper .audit-line b{font-size:13px}
+@media(min-width:720px) and (max-height:720px){
+ #bid-glass .scope-list section{padding:6px 0}
+ #bid-glass .scope-list{margin:10px auto}
+ #bid-glass .full-scope .btline{margin-top:10px}
+ #bid-glass .full-scope .btline button{min-height:38px;padding-block:8px}
+ #bid-glass .full-scope .sub{margin-top:5px}
+}
+@container(max-width:610px){
+ #bid-glass .audit-line{grid-template-columns:18px minmax(98px,1fr) auto;gap:6px;padding-inline:10px}
+ #bid-glass .audit-line small{display:none}
+ #bid-glass .audit-title h2{font-size:18px}
+ #bid-glass .audit-head{gap:9px}
+ #bid-glass .scope-list{grid-template-columns:1fr}
+ #bid-glass button.mini-catalog{width:max-content;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:17px;padding-top:12px;gap:7px 16px}
+}
+@media(max-height:570px){
+ #bid-glass .landing .hero{width:145px}
+ #bid-glass .audit-line{min-height:33px;padding-block:4px}
+ #bid-glass .audit-head{margin-bottom:8px}
+ #bid-glass .scanner{width:39px;height:39px}
+ #bid-glass .scanner:after{top:8px}
+ #bid-glass .audit-bottom{margin:3px 1px}
+ #bid-glass .bar{padding-block:5px}
+ #bid-glass .hint{padding-block:3px 8px}
+ #bid-glass .landing .btline{margin-top:13px}
+ #bid-glass .landing{padding-block:9px}
+}
+@media(prefers-reduced-motion:reduce){#bid-glass *:before,#bid-glass *:after{animation:none!important;transition:none!important}}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<symbol id="bp-structure" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 6 4 9 8 11 4-2 8-5 8-11V5zM8.5 11l2.5 2.5L16 9"/></symbol>
+<symbol id="bp-properties" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h4"/></symbol>
+<symbol id="bp-accounts" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 6 0 0 1 14 0M17 7h4m-3 4h3"/></symbol>
+<symbol id="bp-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M9 21h6m-3-4v4M6 13h3"/></symbol>
+<symbol id="bp-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18 8-9 0-18z"/></symbol>
+<symbol id="bp-history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v6l4 2"/></symbol>
+<symbol id="bp-images" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-3 3 2 5-5 5 5"/></symbol>
+<symbol id="bp-embedded" viewBox="0 0 24 24"><path d="m20 10-9 10c-5 5-12-2-7-7l9-10c4-4 10 1 6 5l-9 10c-2 2-5-1-3-3l8-9"/></symbol>
+<symbol id="bp-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 15v1"/></symbol>
+<symbol id="bp-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2.3 2.4H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/></symbol>
+<symbol id="bp-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM13 3v6h6M8 13h7m-7 4h5"/></symbol>
+<symbol id="bp-clear" viewBox="0 0 24 24"><path d="m3.6 12 6.1-2.2L12 3.5l2.2 6.3 6.3 2.2-6.3 2.3L12 20.5l-2.3-6.2zM19 3v4m-2-2h4M4 17v4m-2-2h4"/></symbol>
+<symbol id="bp-check" viewBox="0 0 24 24"><path d="m5 12 4.4 4.5L19 7"/></symbol>
+<symbol id="bp-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3v.1"/></symbol>
+<symbol id="bp-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3M3 12h18M8 8h8m-8 8h8"/></symbol>
+</defs>
+</svg>
+<div class="bar"><div class="name"><svg class="logo" viewBox="0 0 32 34" aria-hidden="true"><defs><linearGradient id="bp-logog" x2=".9" y2="1"><stop stop-color="#64b7ff"/><stop offset=".6" stop-color="#316bf1"/><stop offset="1" stop-color="#154bd2"/></linearGradient></defs><path fill="url(#bp-logog)" d="M14.4 1.8a4 4 0 0 1 3.2 0L29 6.6v9c0 8-5.9 13.5-13 16.6C8.9 29.1 3 23.6 3 15.6v-9z"/><path d="m9.2 16 4.6 4.7 9.3-9.6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>标小净<span class="tag">1.4</span></div><button type="button" class="small" data-action="scope"><svg class="sym" aria-hidden="true"><use href="#bp-info"/></svg>检查范围</button></div>
+<div class="scene" aria-live="polite" aria-atomic="true"></div>
+<div class="hint"><svg class="sym" aria-hidden="true"><use href="#bp-lock"/></svg>仅在本机处理<span class="sep"></span>保留原件<span class="sep"></span>自动复检</div>
+<template id="bp-intro">
+<div class="pane landing">
+<svg class="hero" viewBox="0 0 300 176" aria-hidden="true">
+<defs>
+<linearGradient id="bp-b" x1="0" x2=".7" y2="1"><stop stop-color="#73b3ff"/><stop offset="1" stop-color="#1658de"/></linearGradient>
+<linearGradient id="bp-f" x1="0" y1="0" x2=".27" y2="1"><stop stop-color="#89c9ff"/><stop offset=".49" stop-color="#5597ff"/><stop offset="1" stop-color="#2766ed"/></linearGradient>
+<linearGradient id="bp-sheet" x1=".15" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".66" stop-color="#f6f9ff"/><stop offset="1" stop-color="#b5cff8"/></linearGradient>
+<linearGradient id="bp-sh" x1="0" y1="0" x2=".9" y2=".95"><stop stop-color="#fff"/><stop offset="1" stop-color="#d7e9ff"/></linearGradient>
+<radialGradient id="bp-shadow"><stop stop-color="#2752b0" stop-opacity=".35"/><stop offset="1" stop-color="#3476ef" stop-opacity="0"/></radialGradient>
+<filter id="bp-ds" x="-50%" width="200%" y="-50%" height="220%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1b4897" flood-opacity=".19"/></filter>
+</defs>
+<ellipse cx="150" cy="156" rx="103" ry="13" fill="url(#bp-shadow)"/>
+<g fill="#599af6"><path d="M52 49q0 10-10 10 10 0 10 10 0-10 10-10-10 0-10-10"/><path d="M238 28q0 8-8 8 8 0 8 8 0-8 8-8-8 0-8-8"/><circle cx="39" cy="118" r="2.7" opacity=".55"/><circle cx="253" cy="85" r="3" opacity=".55"/></g>
+<g filter="url(#bp-ds)">
+<path fill="url(#bp-b)" stroke="#458aee" d="M76 51q0-9 10-9h42q5 0 11 7l5 6h70q10 0 10 10l-4 78q0 10-10 10H90q-10 0-10-10Z"/>
+<g transform="rotate(-14 111 90)" filter="url(#bp-ds)"><rect x="85" y="29" width="69" height="90" rx="8" fill="url(#bp-sheet)" stroke="#c4daf2"/><rect x="94" y="40" width="25" height="22" rx="5" fill="#1aa67c"/><path d="m102 46 9 10m0-10-9 10" stroke="white" stroke-width="2.6"/><path d="M96 71h39m-39 7h28" stroke="#b5cbea" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="rotate(13 182 85)" filter="url(#bp-ds)"><rect x="145" y="26" width="70" height="94" rx="8" fill="url(#bp-sheet)" stroke="#c4daf2"/><rect x="175" y="37" width="33" height="21" rx="4" fill="#f16656"/><text x="191.5" y="51.8" fill="white" font-family="Arial,sans-serif" font-size="11" font-weight="700" text-anchor="middle">PDF</text><path d="M168 67h35m-35 7h28" stroke="#b5cbea" stroke-width="3" stroke-linecap="round"/></g>
+<g filter="url(#bp-ds)"><path d="M120 12h49l14 14v78h-71V20q0-8 8-8Z" stroke="#c3d9f7" fill="url(#bp-sheet)"/><path d="M168 12v9q0 6 6 6h9" fill="#daeaff"/><rect x="123" y="24" width="26" height="23" rx="5" fill="#3778ec"/><path d="m129 30 3 11 4-10 3.5 10 3.5-11" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M125 55h44m-44 8h33m-33 8h37" stroke="#b1c9ef" stroke-width="3.5" stroke-linecap="round"/></g>
+<path d="M77 78h146q9 0 8 10l-9 57q-1.5 11-12 11H90q-11 0-12-11l-9-57q-1.5-10 8-10Z" fill="url(#bp-f)" stroke="#5498f6"/>
+<path d="M70 87q-1-8 8-8h144q9 0 8 8" fill="none" stroke="#d8f0ff" stroke-width="2"/>
+<path d="M79 144q1 10 12 10h118q11 0 12-10" stroke="#589eff" fill="none"/>
+<g filter="url(#bp-ds)"><path d="M150 93 170 101v13q0 15-20 24-20-9-20-24v-13Z" fill="url(#bp-sh)" stroke="#fff" stroke-width="1.6"/><path d="m141 114 6 6 12-13" fill="none" stroke="#387df3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<path d="M237 111q0 11-11 11 11 0 11 11 0-11 11-11-11 0-11-11" fill="#84b8ff"/>
+</svg>
+<h1 class="headline">将标书拖到这里</h1>
+<p class="sub">支持 Word、Excel 和 PDF，仅检查文件属性及底层标识</p>
+<div class="btline"><button type="button" class="mainact" data-action="one"><svg class="sym" aria-hidden="true"><use href="#bp-file"/></svg>选择文件</button><button type="button" class="fog" data-action="many"><svg class="sym" aria-hidden="true"><use href="#bp-folder"/></svg>选择文件夹</button></div>
+<button type="button" class="mini-catalog" data-action="scope" aria-label="查看八类检测内容"></button>
+</div></template>
+<template id="bp-done-art">
+<svg class="okart" viewBox="0 0 184 120" aria-hidden="true">
+<defs>
+<linearGradient id="bp-aqua" x1=".1" x2=".65" y1="0" y2="1"><stop stop-color="#5fedc5"/><stop offset=".58" stop-color="#15b88a"/><stop offset="1" stop-color="#059775"/></linearGradient>
+<radialGradient id="bp-aura"><stop stop-color="#35e6b5" stop-opacity=".4"/><stop offset="1" stop-color="#48e6bd" stop-opacity="0"/></radialGradient>
+<filter id="bp-green-shadow" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#159c70" flood-opacity=".22"/></filter>
+</defs>
+<ellipse cx="92" cy="62" rx="92" ry="58" fill="url(#bp-aura)"/>
+<g fill="#35c4a3"><path d="M31 24q0 9-9 9 9 0 9 9 0-9 9-9-9 0-9-9M153 67q0 8-8 8 8 0 8 8 0-8 8-8-8 0-8-8"/><circle cx="39" cy="82" r="2.5"/><circle cx="147" cy="31" r="3"/></g>
+<g filter="url(#bp-green-shadow)"><path d="M89 12q3-1 6 0l36 14v25q0 33-39 53-39-20-39-53V26Z" fill="url(#bp-aqua)" stroke="#33c39e" stroke-width="1.4"/>
+<path d="M92 17 58 30v21q0 29 34 48 34-19 34-48V30Z" stroke="#c2fff0" stroke-opacity=".56" stroke-width="1.6" fill="none"/><path d="m74 54 12.2 12.2 24-25" stroke="#fff" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+</template>
+</div>
+<script>/*APP_JS*/</script>
+</body></html>
