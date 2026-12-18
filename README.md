@@ -1,117 +1,74 @@
 # 标小净 1.4
 
-标小净是一款在 Windows 本机运行的标书隐私检查工具。拖入 Word、Excel、PDF 或文件夹，即可检查文档属性和底层标识。程序在清理前备份原件，生成副本后重新检查，并将需要人工复核的文件单独归类。
+**提交标书前，检查 Word、Excel 和 PDF 中可能遗漏的个人信息。** 标小净在 Windows 本机运行。它会列出信息藏在哪个属性里，备份原件后清理副本，再重新读取副本、核对属性和逐页版式。
 
-本仓库提供源代码、构建脚本和测试，不含打包后的 EXE、运行库或用户文档。详见[使用说明](使用说明.txt)和[验收记录](验收记录.txt)。
+例如，你复用了去年的技术方案，正文已经改好，但文件属性里还保留着上一个项目的标题、原作者和公司名称。把文件拖进标小净，就能查看这些记录，并清理其中可以独立删除的属性。
 
-## Windows 单文件版
+[使用步骤](#如何使用) · [结果与恢复](#如何查看结果和恢复原件) · [部署指南](docs/DEPLOY.md) · [检查规则](使用说明.txt) · [验收记录](验收记录.txt)
 
-分发时只需发送 `release/标小净.exe`，双击即可打开。单文件版沿用绿色版的
-Windows 10/11 x64、.NET Framework 4.8、WebView2 及 Visual C++ 2015–2022 x64 运行库要求。
-首次运行会把内置的运行包解压到 `%LOCALAPPDATA%\BidPrivacy\1.4-<运行包摘要前16位>`，
-约占 721 MiB。后续启动会核验组件并复用缓存。缓存异常时旧目录会保留并加上 .old- 后缀。
-原件备份和处理结果沿用原有目录。使用说明中手动解压的步骤只适用于 ZIP 版。
+![标小净首页，支持拖入标书、选择文件或选择文件夹](docs/home.png)
 
-构建前先按照下方流程生成 1.4 运行包和校验文件。然后在项目根目录运行以下命令。
+## 可以检查什么
 
-```powershell
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tools\build_single.py
+| 检查项目 | 常见内容 |
+| --- | --- |
+| 文件结构与保护 | 加密、签章、宏和其他可能影响修改的结构 |
+| 文档属性 | 标题、主题、作者、上次保存者、公司、创建程序和时间 |
+| 账号与隐藏字段 | `userId`、邮箱、WPS 保存记录、文档变量和可解码的隐藏属性 |
+| 设备标识 | 写入文件的 `hdid`、主机名、设备 ID、打印机名等 |
+| 网络与路径 | IPv4、IPv6、MAC 地址、个人目录、共享路径和外部链接目标 |
+| 编辑记录 | 批注作者、修订署名、版本标识及可读取的 PDF 历史记录 |
+| 图片元数据 | EXIF、GPS、相机型号和图片作者 |
+| 嵌入附件 | 支持的内嵌文档、图片及其属性，最多检查 5 层，只报告、不改写 |
+
+**支持范围**　DOCX、XLSX、DOC、XLS、PDF 可检查并按条件清理。DOCM、XLSM 仅做只读检查。专用投标包会跳过。签章、加密、存在业务引用或无法确认用途的内容会保留。
+
+程序只根据文件中可识别的元数据查找线索。设备清单正文里的 IP 地址不会触发检测，同一地址如果写在文件属性里则可能被列出。程序不筛查正文、单元格和图片文字，也不读取本机网卡或交易平台的上传记录。
+
+## 如何使用
+
+**开始前**　使用 Windows 10 或 11 的 64 位电脑，系统盘建议预留至少 2 GB。拿到 `标小净.exe` 后双击打开。首次运行会自动准备组件，看到“将标书拖到这里”即可开始。若拿到的是仓库源码，请按[从源码构建](docs/DEPLOY.md#从源码构建)操作。
+
+1. **导入文件。** 拖入标书，或点“选择文件”多选。点“选择文件夹”会连同子目录一起检查。导入后自动开始，无需上传到服务器。
+2. **查看检测结果。** 点“检测详情”或“查看待复核项”，展开文件名，查看属性位置、原值和处理状态。首页右上角“检查范围”可以查看八类项目的说明。
+3. **清理副本。** 有可处理项时点“一键清理”。程序逐份备份并校验原件，再清理副本。只查看检测结果不会创建备份。没有可清理项时，可点“分类保存原件”或直接关闭。
+4. **等待复检。** 程序重新解码副本中的属性，检查文件结构，并逐页对照版式。进度到 `8 / 8` 时可能还在对照页面，请等待最终结果。
+5. **取出文件。** 点“查看清理副本”或“查看分类结果”。先核对文件名和状态，再打开副本检查关键页面。若用 Word 或 WPS 重新保存过文件，请重新选择最终文件检查。
+
+## 如何查看结果和恢复原件
+
+例如，选择 `D:\项目\技术标.docx` 并保存后，程序会在 `D:\项目` 下创建两个带时间戳的目录。每批只生成实际需要的分类。
+
+```text
+D:\项目\
+├─ 技术标.docx
+├─ 原件备份_勿提交_20261201_093000\
+│  └─ 技术标.docx
+└─ 标书检查结果_20261201_093000\
+   └─ 已清理文件\
+      └─ 技术标.docx
 ```
 
-构建脚本校验运行包，生成逐文件摘要，再将运行包和清单嵌入启动器。
-单文件版的 SHA-256 保存在 `release/SHA256SUMS-标小净-1.4-single.txt`。当前 EXE 未做数字签名。
-要回归测试实际运行环境，先启动一次单文件版，再运行以下命令。
+| 界面结果 | 文件位置与下一步 |
+| --- | --- |
+| 复检通过 | 从“已清理文件”取出副本。已处理的属性通过复检，且本机逐页版式一致。 |
+| 无需清理 | 选择分类保存后，可在“无需清理”找到原样副本。 |
+| 部分清理，仍需复核 | 到“待人工复核 → 部分清理”查看副本，按详情确认保留项。 |
+| 待人工复核 | 到“待人工复核”按原因查看。若为“版式待核”，保存的是原样文件。 |
+| 未完成或已取消 | 可能没有生成副本。核对详情和已完成的备份，再处理对应文件。 |
 
-```powershell
-$id = (Get-FileHash .\release\标小净-1.4-win-x64.zip).Hash.Substring(0,16).ToLowerInvariant()
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_single_runtime.py "$env:LOCALAPPDATA\BidPrivacy\1.4-$id"
-```
+**恢复原件**　点“查看原件备份”，把对应备份复制到新目录后打开。批量处理时，可从“查看复检详情”或“查看待复核项”确认文件位置。用文件夹导入时程序会跳过历史结果和备份目录，复查某份副本请直接选择该文件。
 
-## 1.4 版的编码记录与备份
+**导出报告**　在详情页点“导出完整报告”，另选目录保存 HTML。报告含完整原值和路径，备份也保留原始信息，**二者都不要随标书提交**。使用云同步目录时，文件可能由同步软件上传。
 
-app/encoded_metadata.py 对属性值执行有限层解码。只有整条记录可识别且所有字段均符合清理条件，
-容器检查通过后才能修改独立属性。对关联域、混合记录、冲突键、专用来源、签章和未知结构保守处理。
-app/scan_context.py 汇总逐层证据，app/check.py 在写盘后用新的 Context 重新解码。清理操作先在同级
-的独立备份目录按原子方式生成可恢复文件，并在输出前核对备份与源文件的 SHA-256。
-对于同步目录，文件仍可能由系统服务同步。
+复检通过只反映本次能核对的文件属性和本机版式。请按招标文件要求自行确认提交内容。
 
-## 排版复检
+## 如何部署
 
-每份文件的处理进程直接调用独立配置的 LibreOffice 排版程序。临时配置不加载文档打印机设置。
-仅在导出子进程内设置 SAL_DISABLE_DEFAULTPRINTER 和 SAL_DISABLE_PRINTERLIST，避免等待系统默认打印机和打印队列。配置的作用范围参见 [LibreOffice 26.2 的 VCL 打印机实现](https://github.com/LibreOffice/core/blob/libreoffice-26-2/vcl/source/gdi/print.cxx#L339-L400)。
+| 手头的文件 | 操作 |
+| --- | --- |
+| 已构建的 `标小净.exe` | 核对来源和校验值，在目标电脑上双击启动，无需另装 Python 或 Office。 |
+| `标小净-1.4-win-x64.zip` | 完整解压到本地短路径，打开 `BidPrivacy\标小净.exe`，保留同目录的运行组件。 |
+| GitHub、Gitee 克隆的项目或源码 ZIP | 在 Windows 构建机上准备 Python 3.12、LibreOffice、WebView2 SDK 和依赖，编译并测试后再分发。仓库不包含预编译程序。 |
 
-原件与候选副本分别导出。单次导出按字节数与图片数分配 120 至 240 秒，外层 Office 清理进程使用 780 秒的总时限。第二次属性检查和结构检查均通过后，才进入版式核对。版式核对单独失败时，保留原件清单，把原定要清理的属性标为未清理，丢弃临时副本。
-
-## 逐项核对
-
-app/checklist.json 是首页图例、分类说明和报告共用的八类项目。app/checklist.py 依据本次实际解析的字段、附件数、错误和保护标记汇总。解析完成后，界面将核对结果逐项展示。动画可以跳过，并遵循 Windows 减少动态效果的设置。复检重新读取副本，结构和页面比对通过后才标明已清理。批量处理对每份文件分别计算，并报告未检查的扩展名和数量。
-
-## 本版的处理范围
-
-程序仅从已知的属性结构、设备及路径字段、链接目标和嵌入对象的元数据收集线索。
-所有文件采用相同范围。旧版发来的模式、项目关键词和 OCR 开关不会重新启用内容扫描。
-原始正文、单元格、批注或修订的文字不会进入匹配器。结构检查可以识别引用个人属性的
-动态域，以免清理后破坏显示。对照渲染只比较页面几何与像素。
-本版不使用文字识别组件、暗标规则库、Excel 数值求值器或正文字体检查。
-
-- desktop 包含 .NET Framework WinForms、WebView2 启动器和系统对话框。
-- app/index.html、app/ui.js 提供文件选择、检测结果、分类保存及报告入口。
-- app/main.py 完成批次调度、输出校验和报告。子进程按文件隔离，失败时继续。
-- app/identifiers.py 统一识别命名属性、账号、设备字段和元数据中的显式键值对。
-  app/image_privacy.py 对可验证的 JPEG、PNG 进行无损属性清理。
-- app/scan_context.py 对传入的属性值识别 IP、MAC 和路径，接收图片和嵌套对象。
-- app/office_modern.py、app/legacy_office.py、app/portable_pdf.py 分别解析 OOXML、
-  OLE 和 PDF。app/check.py 负责清理、重读及复检，app/render_office.py 在临时目录渲染副本。
-- tests 只使用合成样本。app 不需要联网接口或本地 HTTP 服务。
-
-复检逐项核对保留证据、嵌套对象摘要、允许的修改范围和本机页面渲染。
-仅更改部分字段的文件使用 partial 状态，单独归入待人工复核目录。
-普通自定义属性清理只清空值，保留用户定义。专用结构、签名、关联记录和附件不会按同名属性改写。
-
-联系人字段结构参考微软的 [Word 人员记录](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/decfeb01-8545-446a-974d-be3c5656ed85)、
-[Word 联系信息](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/92bc9ffe-4270-434f-9b6e-9b651483b8b9) 和
-[Excel 人员记录](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/6274371e-7c5c-46e3-b661-cbeb4abfe968)。
-
-## 从配套发行包离线重新生成
-
-解压源码包，将 1.4 版运行包中的 BidPrivacy 文件夹放入源码的 dist 目录，并将此文件夹改名为 BidPrivacy-1.4。
-确认 dist/BidPrivacy-1.4/runtime/python.exe 存在。下面的 PowerShell 命令从源码目录执行。
-
-```powershell
-Copy-Item -Path 'app\*.*' -Destination 'dist\BidPrivacy-1.4\app'
-& .\tools\compile.ps1
-$env:BID_TEST_DIST = '1'
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_encoded.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_backup.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_office_props.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_metadata.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_identifiers.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_hidden.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_checklist.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_formats.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_render_limits.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_render_large.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_guardrails.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_batch.py -v
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tools\pack.py
-& .\dist\BidPrivacy-1.4\runtime\python.exe -I -B tests\test_portable.py -v
-```
-
-另可运行 tools/probe_properties.py 复现两轮显式修改对照。合成文件与结果写在 qa 下。
-
-tools/pack.py 只收录指定目录，验证运行包中的应用文件与源码一致，生成 SHA256SUMS-标小净-1.4.txt。
-请在短路径测试完整解压，避免 Windows 的路径长度限制。tools/compile.ps1 -Smoke
-生成隐藏的界面测试入口，参数为合成 PDF 的绝对路径。日常运行版不包含该入口。
-
-## 开发环境
-
-- Windows 64 位 CPython 3.12，系统 .NET Framework 64 位编译器。
-- vendor 使用 pip --target 安装 pikepdf 10.18.5、pypdfium2 5.15.2、Pillow 13.0.0、
-  lxml 6.2.1、olefile 0.47、packaging 26.4 和 defusedxml 0.7.1。
-- deps/wv 为 Microsoft.Web.WebView2 1.0.2903.40 NuGet 包解压目录。
-- 本次随包排版组件取自本机 Program Files 下的 LibreOffice 26.2.3.2 x64。
-  tools/build.py 复制 Python、应用、运行库、排版组件和许可文件。依次运行 tools/icon.py、
-  tools/build.py、tools/compile.ps1 和 tools/pack.py 可从开发组件构建。
-- test_legacy.py 合成旧版样本需额外安装 python-docx、openpyxl 等开发库。
-  BID_LO_DIR 可指向随包的 LibreOffice/program。tests/ui.cjs 需 Playwright、Chrome 和 Node，截图放在 output/playwright 目录。
-  这些测试依赖无需在最终用户电脑上安装。
+[查看完整 Windows 部署指南](docs/DEPLOY.md) · [首次运行与验收](docs/DEPLOY.md#首次运行与验收) · [从源码构建](docs/DEPLOY.md#从源码构建) · [常见问题](docs/DEPLOY.md#常见问题)

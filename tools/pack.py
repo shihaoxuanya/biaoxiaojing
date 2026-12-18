@@ -46,7 +46,7 @@ def make(base,filename,folders,names,prefix):
     with target.open('rb') as stream:sha=hashlib.file_digest(stream,'sha256').hexdigest()
     return sha+'  '+filename+'\n'
 s=make(ROOT,'标小净-1.4-source.zip',['desktop','app','tests','tools'],
-       ['README.md','使用说明.txt','验收记录.txt'],'BidPrivacy')
+       ['README.md','docs/DEPLOY.md','docs/home.png','使用说明.txt','验收记录.txt'],'BidPrivacy')
 s+=make(DIST,'标小净-1.4-win-x64.zip',['app','runtime','vendor','LibreOffice','licenses'],
         ['标小净.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll',
          'WebView2Loader.dll','使用说明.txt','验收记录.txt'],'BidPrivacy')

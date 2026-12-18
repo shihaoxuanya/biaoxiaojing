@@ -66,7 +66,7 @@ def modern_file(path):
 
 def fixture_files(folder):
     import pikepdf
-    from render_office import _compact, _write_profile
+    from render_office import _compact, _conversion_env, _write_profile
     for name, target in [("技术说明.docx", "doc:MS Word 97"), ("报价表.xlsx", "xls:MS Excel 97")]:
         source = folder / name
         modern_file(source)
@@ -75,7 +75,8 @@ def fixture_files(folder):
         subprocess.run([str(LO / "soffice.com"), "-env:UserInstallation=" + _compact(profile).as_uri(),
                         "--headless", "--norestore", "--nologo", "--nofirststartwizard",
                         "--convert-to", target, "--outdir", str(folder), str(source)],
-                       timeout=65, check=True, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                       env=_conversion_env(folder.parent), timeout=65, check=True,
+                       capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
         if not source.with_suffix("." + target.split(":")[0]).is_file():
             raise RuntimeError("Could not create a synthetic legacy fixture for " + name)
     with pikepdf.Pdf.new() as pdf:

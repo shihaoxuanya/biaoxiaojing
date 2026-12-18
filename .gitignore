@@ -1,5 +1,6 @@
 /deps/
 /vendor/
+/wheels/
 /qa/
 /dist/
 /release/
