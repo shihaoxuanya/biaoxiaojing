@@ -67,6 +67,21 @@ def inspect(data):
     return ctx
 
 
+def author_packet(field):
+    def edit(doc):
+        payload = f"""<x:xmpmeta xmlns:x="adobe:ns:meta/">
+          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                   xmlns:dc="http://purl.org/dc/elements/1.1/"
+                   xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
+            <rdf:Description rdf:about="">
+              {field}
+              <dc:title xml:lang="zh-CN">Keep this title</dc:title>
+            </rdf:Description>
+          </rdf:RDF></x:xmpmeta>""".encode()
+        doc.Root.Metadata = doc.make_stream(payload, Type=pdf.Name.Metadata, Subtype=pdf.Name.XML)
+    return change(document(), edit)
+
+
 class PdfTests(unittest.TestCase):
     def read_only(self, raw):
         ctx = inspect(raw)
@@ -191,6 +206,41 @@ class PdfTests(unittest.TestCase):
             for key in ("/userId","/hdid","/CompanyID","/ApproverEmail","/URL","/LegalCompany"):
                 self.assertEqual(bytes(before.docinfo[key]),bytes(after.docinfo[key]))
         self.assertFalse(any(i["action"]=="clean" for i in inspect(result).items))
+
+    def test_xmp_plain_authors_with_language_and_whitespace(self):
+        for field in (
+            '<pdf:Author xml:lang="zh-CN">Writer A</pdf:Author>',
+            '<dc:creator><rdf:Seq><rdf:li xml:space="preserve">Writer A</rdf:li></rdf:Seq></dc:creator>',
+            '<dc:creator><rdf:Seq><rdf:li xml:lang="zh-Hans-CN" xml:space="default">'
+            'Writer A</rdf:li></rdf:Seq></dc:creator>',
+        ):
+            with self.subTest(field=field):
+                src = author_packet(field)
+                ctx = inspect(src)
+                self.assertEqual({r["value"] for r in ctx.items if r["action"] == "clean"},
+                                 {"张明远", "Writer A"})
+                result = mod.clean(src, ".pdf", ctx)
+                self.assertEqual(mod.verify(src, result, ".pdf"), [])
+                with mod._open(result) as checked:
+                    self.assertNotIn("/Author", checked.docinfo)
+                    packet = checked.Root.Metadata.read_bytes()
+                    self.assertNotIn(b"Writer A", packet)
+                    self.assertIn(b'<dc:title xml:lang="zh-CN">Keep this title</dc:title>', packet)
+                post = inspect(result)
+                self.assertFalse(post.blocks or post.unknown)
+                self.assertFalse(any(r["action"] == "clean" for r in post.items))
+
+    def test_xmp_linked_or_complex_authors_stay_read_only(self):
+        for item in (
+            '<rdf:li xml:lang="en" rdf:resource="urn:other">Writer A</rdf:li>',
+            '<rdf:li xml:lang="en"><rdf:value>Writer A</rdf:value></rdf:li>',
+            '<rdf:li xml:space="keep">Writer A</rdf:li>',
+            '<rdf:li xml:lang="invalid language">Writer A</rdf:li>',
+            '<rdf:li custom="extra">Writer A</rdf:li>',
+        ):
+            with self.subTest(item=item):
+                self.read_only(author_packet(f"<dc:creator><rdf:Seq>{item}</rdf:Seq></dc:creator>"))
+        self.read_only(author_packet('<pdf:Author xml:lang="en" rdf:resource="urn:other"/>'))
 
     def test_preserve_xmp_other_properties_and_ids(self):
         def xmp(doc):

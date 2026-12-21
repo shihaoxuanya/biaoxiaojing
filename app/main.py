@@ -11,6 +11,7 @@ ROOT=APP.parent
 sys.path[:0]=[str(APP),str(ROOT/'vendor')]
 from scan_context import SUPPORTED, MAX_FILE, digest, shorten_err
 from checklist import CATALOG, checklist
+from device_choice import device_kind, keep_unselected
 MARKER='.bidprivacy-output'
 OUTPUT_PREFIX='标书检查结果_'
 BACKUP_PREFIX='原件备份_勿提交_'
@@ -26,12 +27,12 @@ def worker():
     path=Path(req['path'])
     def progress(title,detail):emit(title=title,detail=detail)
     try:
-        out=scan_file(path,{},req['expected'],work,progress)
+        out=scan_file(path,{'includeDevices':req.get('includeDevices') is True},req['expected'],work,progress)
     except Exception as e:
-        out=dict(status='review',items=[],blocks=[],errors=['未完成安全检查：'+shorten_err(e)],canClean=False,cleaned=0)
+        out=dict(status='failed',items=[],blocks=[],errors=['未完成安全检查：'+shorten_err(e)],canClean=False,cleaned=0)
         if path.is_file() and not path.is_symlink() and path.stat().st_size<=MAX_FILE:
             raw=path.read_bytes()
-            out.update(sha=digest(raw),size=len(raw))
+            out.update(status='review',sha=digest(raw),size=len(raw))
     (work/'item.json').write_text(json.dumps(out,ensure_ascii=True),encoding='ascii')
 
 def attach_job(proc):
@@ -55,7 +56,7 @@ class Cancelled(Exception):pass
 def check_stop(signal):
     if signal and Path(signal).is_file():raise Cancelled()
 
-def run_worker(work,path,expected,signal,notify):
+def run_worker(work,path,expected,signal,notify,include_devices=False):
     cmd=[sys.executable,'-I','-B',str(APP/'main.py'),'--worker',str(work)]
     proc=subprocess.Popen(cmd,cwd=work,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,creationflags=0x08000000 if os.name=='nt' else 0)
@@ -68,7 +69,8 @@ def run_worker(work,path,expected,signal,notify):
             except Exception:pass
     t=threading.Thread(target=relay,daemon=True);t.start()
     try:
-        proc.stdin.write((json.dumps(dict(path=str(path),expected=expected))+'\n').encode('ascii'));proc.stdin.close()
+        request=dict(path=str(path),expected=expected,includeDevices=include_devices is True)
+        proc.stdin.write((json.dumps(request)+'\n').encode('ascii'));proc.stdin.close()
         # Leave time for the two independent, bounded Office exports and the
         # final pixel comparison. Keep the original scan and PDF timeouts.
         end=time.monotonic()+(780 if expected and path.suffix.lower()!='.pdf' else 420)
@@ -143,7 +145,7 @@ def make_output(root,backup_for=None):
         except FileExistsError:continue
         if out.resolve(strict=True)!=out:raise OSError('新建目录已改变')
         with (out/MARKER).open('x',encoding='ascii') as marker:
-            marker.write('BidPrivacy 1.4 '+('backup' if backup_for else 'output'))
+            marker.write('BidPrivacy 1.4.2 '+('backup' if backup_for else 'output'))
         return out
     raise OSError('未能新建输出目录')
 
@@ -291,13 +293,37 @@ def build_report(rows,unavailable,skipped,skip_note=''):
 class Batch:
     def __init__(self,signal,send=emit):
         self.signal=signal;self.send=send;self.rows=[];self.output=None;self.backup=None
+        self.device_rows={};self.device_count=0;self.include_devices=False
     def scan(self,paths,opt=None):
         # Always use the same metadata-only scope, including for older callers.
         kinds={}
         self.files,self.root,self.unavailable,self.skipped=enumerate_files(paths,kinds)
         self.skip_note=skipped_summary(kinds)
         self.output=None;self.backup=None;self.rows=[]
+        self.device_rows={};self.device_count=0;self.include_devices=False
         self.process(False)
+    def select_devices(self,enabled):
+        if (self.output is not None or not self.device_rows or
+                any(row['status']=='cancelled' for row in self.rows)):
+            raise ValueError('当前没有可选择的设备属性，请重新检测')
+        self.include_devices=enabled is True
+        # Only switch between plans vetted by the worker. The UI never supplies
+        # a field, a value, or an editable list of file paths.
+        self.rows=[self.device_rows[i][self.include_devices] if i in self.device_rows else row
+                   for i,row in enumerate(self.rows)]
+        self._send_rows('selection',False)
+    def _default_preview(self,index,row):
+        if not row.get('canClean'):return row
+        count=sum(1 for item in row['items'] if item.get('deviceOptional') and
+                  item['action']=='clean' and device_kind(item['kind']))
+        if not count:return row
+        held=dict(row,items=keep_unselected(row['items']))
+        held['canClean']=any(item['action']=='clean' for item in held['items'])
+        if not held['canClean'] and held['status']=='ready':held['status']='unchanged'
+        held['checks']=checklist(held)
+        self.device_rows[index]=(held,row)
+        self.device_count+=count
+        return held
     def clean(self,custom=None):
         if self.output is not None or not self.rows or len(self.rows)!=len(self.files):raise ValueError('请先完成本轮检测')
         if any(r['status']=='cancelled' for r in self.rows):raise ValueError('请重新检测已取消的批次')
@@ -317,6 +343,10 @@ class Batch:
             try:
                 if cancelled:raise Cancelled()
                 check_stop(self.signal)
+                if clean and old.get('status')=='failed':
+                    # No readable original to back up. Preserve the first scan's error.
+                    rows.append(old)
+                    continue
                 if clean:
                     progress('正在备份原件','保存独立的原件备份，核对 SHA-256')
                     check_stop(self.signal)
@@ -331,14 +361,19 @@ class Batch:
                 check_stop(self.signal)
                 with tempfile.TemporaryDirectory(prefix='BidCheck-',ignore_cleanup_errors=True) as tmp:
                     work=Path(tmp)
-                    if not clean or old.get('canClean'):
-                        row=run_worker(work,src,old['sha'] if clean else '',self.signal,progress)
+                    if not clean:
+                        row=run_worker(work,src,'',self.signal,progress)
+                    elif old.get('canClean'):
+                        row=run_worker(work,src,old['sha'],self.signal,progress,
+                                       self.include_devices and i in self.device_rows)
                     else:row=old.copy()
                     if clean:
                         if row.get('sha')!=old.get('sha') or not old.get('sha'):
                             raise ValueError('源文件变化或无法完整读取，未生成副本。'+ ' '.join(row.get('errors',[])))
                         row.update(backup)
                         row['dest']=copy_result(src,rel,row,work/'out',self.output,self.signal)
+                        if row.get('layout')=='未生成副本':
+                            row['layout']='原样保存，未比对版式'
             except Cancelled:
                 cancelled=True;row=dict(old,status='cancelled',cleaned=0,errors=['操作已取消，未发布该文件'],canClean=False)
             except Exception as exc:
@@ -351,11 +386,17 @@ class Batch:
             if not row.get('checks') or row['status'] in ('failed','cancelled'):
                 row['checks']=checklist(row)
             if not clean and not cancelled:
+                row=self._default_preview(i,row)
                 progress('逐项核对检测结果',dict(phase='audit',checks=row['checks']))
             rows.append(row)
         self.rows=rows
-        self.send(event='done' if clean else 'scanned',rows=rows,output=str(self.output or ''),skipped=self.skipped,
-                  backup=str(self.backup) if any(r.get('backup') for r in rows) else '',
+        if clean or cancelled:
+            self.device_rows={};self.device_count=0;self.include_devices=False
+        self._send_rows('done' if clean else 'scanned',cancelled)
+    def _send_rows(self,event,cancelled):
+        self.send(event=event,rows=self.rows,output=str(self.output or ''),skipped=self.skipped,
+                  deviceCount=self.device_count,includeDevices=self.include_devices,
+                  backup=str(self.backup) if any(r.get('backup') for r in self.rows) else '',
                   skipNote=self.skip_note,unavailable=self.unavailable,cancelled=cancelled)
     def report(self,path):
         if not self.rows:raise ValueError('没有可以导出的记录')
@@ -374,6 +415,7 @@ def main():
         try:
             msg=json.loads(line.decode('utf-8-sig'))
             if msg['cmd']=='scan':batch.scan(msg['paths'])
+            elif msg['cmd']=='devices':batch.select_devices(msg.get('includeDevices'))
             elif msg['cmd']=='clean':batch.clean(msg.get('dest'))
             elif msg['cmd']=='report':batch.report(msg['path'])
             elif msg['cmd']=='reset':batch=Batch(batch.signal)

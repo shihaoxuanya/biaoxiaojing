@@ -15,6 +15,7 @@ import re
 from urllib.parse import unquote
 import zlib
 from lxml import etree as ET
+from device_choice import device_record, keeping_devices
 from identifiers import (classify, normalized_key, protected_origin, personal_property,
                          standalone_contact, iter_pairs)
 
@@ -369,7 +370,8 @@ def decode(value, location=""):
         whole = walk(value,'',0)
         if declared and not rec.hits:
             rec.issues.append("已知编码记录未能识别内部字段")
-        rec.private_only = bool(whole and rec.hits and not rec.protected and not rec.issues)
+        rec.private_only = bool(whole and rec.hits and not rec.protected and not rec.issues
+                                and not (keeping_devices() and device_record(rec)))
     except (Limit,RecursionError,UnicodeError) as exc:
         rec.issues.append(str(exc) if isinstance(exc,Limit) else "编码文本结构或字符无效")
     return rec

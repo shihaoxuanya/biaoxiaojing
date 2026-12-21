@@ -24,6 +24,7 @@ const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stage='boot',result=null,working=false;
 function show(next,html){
  stage=next;
+ tool.disabled=false;
  tool.hidden=['busy','boot'].includes(next);
  const secondary=['scope','details'].includes(next);
  tool.dataset.action=next==='start'?'scope':secondary?'back':'again';
@@ -141,23 +142,37 @@ function complete(m){
 }
 const network=i=>/^疑似 (?:IP|IPv6|MAC) 地址$/.test(i.kind);
 const hidden=i=>/^(?:账号标识|设备标识字段|待核实标识|专用标识) · /.test(i.kind);
+const device=i=>/^(?:设备标识字段 · |待核实标识 · hdid$)/i.test(i.kind);
+const retained=i=>i.deviceOptional===true&&i.action==='info';
 const clue=i=>hidden(i)||network(i);
 const reason=r=>r.errors?.[0]||r.items.find(i=>clue(i)&&i.action==='review')?.kind||r.items.find(i=>i.action==='review')?.kind||'请核对原件';
+function deviceChoice(count,selected,rows){
+ if(!count)return '';
+ const grouped=rows.some(r=>r.items.some(i=>i.deviceOptional&&!device(i)));
+ return '<label class="device-choice"><input type="checkbox" id="device-choice" aria-labelledby="device-label" aria-describedby="device-hint"'+(selected?' checked':'')+'>'+
+  '<span><b id="device-label">删除可选设备标识（'+count+' 项）</b><small id="device-hint">'+
+  (selected?'':'默认保留。')+'仅限通过安全检查的独立属性。'+(grouped?'同一记录内的个人信息一并处理。':'')+'</small></span>'+sym('devices')+'</label>';
+}
 function summary(){
  if(!result){start();return}
  const {rows,skipped,unavailable,cancelled}=result;
  const done=result.event==='done', ready=rows.filter(r=>r.status==='ready'||r.canClean), clean=rows.filter(r=>r.status==='cleaned');
  const partial=rows.filter(r=>r.status==='partial');
  const pending=rows.filter(isPending),same=rows.filter(r=>r.status==='unchanged').length;
+ const failed=rows.filter(r=>r.status==='failed').length;
+ const review=pending.filter(r=>r.status==='review'||r.status==='partial').length;
  const count=ready.reduce((n,r)=>n+r.items.filter(x=>x.action==='clean').length,0);
- const info=rows.reduce((n,r)=>n+r.items.filter(x=>x.action==='info').length,0);
+ const options=!done&&!cancelled&&Number.isSafeInteger(result.deviceCount)&&result.deviceCount>0?result.deviceCount:0;
+ const choice=deviceChoice(options,result.includeDevices===true,rows);
+ const kept=rows.reduce((n,r)=>n+r.items.filter(i=>retained(i)&&device(i)).length,0);
+ const info=rows.reduce((n,r)=>n+r.items.filter(x=>x.action==='info'&&!retained(x)).length,0);
  const clues=rows.flatMap(r=>r.items.filter(i=>clue(i)&&i.action==='review')).sort((a,b)=>Number(hidden(b))-Number(hidden(a)));
  const identifierCount=clues.filter(hidden).length;
  const written=rows.filter(r=>r.dest).length;
  const attention=!!(pending.length||unavailable.length||cancelled||skipped);
  const items=ready.flatMap(r=>r.items.filter(i=>i.action==='clean'));
  const other=[unavailable.length?'无法访问 '+unavailable.length+' 处':'',info?info+' 条属性记录见详情':''].filter(Boolean).join(' · ');
- const addr=clues.length?clues.length+(identifierCount===clues.length?' 项隐藏标识':identifierCount?' 条标识与地址线索':' 条 IP / MAC 线索')+'待核对':attention?'文档属性与底层标识':items.some(clue)?'含可移除的个人属性':'已查元数据中未发现待核对的身份或地址线索';
+ const addr=clues.length?clues.length+(identifierCount===clues.length?' 项隐藏标识':identifierCount?' 条标识与地址线索':' 条 IP / MAC 线索')+'待核对':attention?'文档属性与底层标识':kept?(done?'已保留 ':'本次保留 ')+kept+' 项设备标识':items.some(clue)?'含可移除的个人属性':'已查元数据中未发现待核对的身份或地址线索';
  const single=rows.length===1&&clues.length&&!cancelled;
  const previewClues=clues.slice(0,3).map(i=>pair(esc(hidden(i)?i.kind.split(' · ')[1]:i.kind),esc(i.value)).replace('class="line"','class="line preview"')).join('');
  const hint=(!single&&clues.length?'<div class="heading-note warn">'+clues.slice(0,3).map(i=>esc(i.kind)+'　'+esc(i.value)).join('<br>')+
@@ -172,13 +187,18 @@ function summary(){
   html=box('发现 '+count+' 项可清理信息',rows.length===1?'只处理可安全移除的属性，保留正文和原件。':'已检查 '+rows.length+' 份文件，'+ready.length+' 份可执行清理。'+(same?same+' 份无需清理。':''),
    '<div class="paper">'+doc(title,addr,icon(rows[0].name))+preview+
    (lines.length>4?'<div class="path">其余 '+(lines.length-4)+' 类见检测详情</div>':'')+
-   (pending.length?note(single?previewClues+'这些字段将保留，副本单独存放。':esc(pending[0].name)+' · '+esc(reason(pending[0]))+(pending.length>1?' 等 '+pending.length+' 份':'')+'，单独存放。'):'')+'</div>'+
-   buttons(act('go','一键清理','mainact','clear'))+small('先备份原件，清理后重新解码并逐页核对')+tools(link('details','检测详情'))+hint);
+   (pending.length?note(single?previewClues+'这些字段将保留，副本单独存放。':esc(pending[0].name)+' · '+esc(reason(pending[0]))+(pending.length>1?' 等 '+pending.length+' 份':'')+(failed?'，详见检测详情。':'，单独存放。')):'')+'</div>'+
+   choice+buttons(act('go','一键清理','mainact','clear'))+small('先备份原件，清理后重新解码并逐页核对')+tools(link('details','检测详情'))+hint);
  }else{
   const cleared=clean.concat(partial).reduce((n,r)=>n+r.cleaned,0),pages=clean.reduce((n,r)=>n+r.pages,0);
-  let head=cancelled?'已取消':attention?(clean.length?clean.length+' 份通过，':'')+(pending.length?pending.length+' 份待复核':unavailable.length?'部分路径无法访问':skipped+' 份未检查'):clean.length?'复检通过':'未发现可自动清理的属性';
-  if(!done&&!cancelled&&rows.length===1&&clues.length)head=addr;
-  let sub=cleared?'通过复检的副本已清除 '+cleared+' 项属性。'+(attention?'未检查项和保留项见详情。':'未发现目标属性残留。'):cancelled?'已完成的文件已保留，其余文件未处理。':attention?(pending.length?'需复核的文件保留原样。':'只核对了可读取且支持的文件。'):addr+'。';
+  const issues=[review?review+' 份待复核':'',failed?failed+' 份未完成':''].filter(Boolean).join('，');
+  let head=cancelled?'已取消':attention?(clean.length?clean.length+' 份通过，':'')+(issues||(unavailable.length?'部分路径无法访问':skipped+' 份未检查')):clean.length?'复检通过':'未发现可自动清理的属性';
+  if(!done&&!cancelled&&!failed&&rows.length===1&&clues.length)head=addr;
+  let sub=cleared?'通过复检的副本已清除 '+cleared+' 项属性。'+(attention?'未检查项和保留项见详情。':'未发现目标属性残留。'):cancelled?'已完成的文件已保留，其余文件未处理。':attention?(review?'需复核的文件保留原样。':failed?'未完成的文件请查看详情。':'只核对了可读取且支持的文件。'):addr+'。';
+  if(choice&&!attention){
+    head='发现 '+options+' 项可选设备标识';
+    sub='勾选后可在副本中删除，原件保持不变。';
+  }
   if(partial.length){
     if(rows.length===1)head='部分清理，仍需复核';
     sub='共清除 '+cleared+' 项属性。'+partial.length+' 份副本仍有保留项，已归入“待人工复核”。';
@@ -188,15 +208,16 @@ function summary(){
     sub='原件属性已检查，未保存清理结果。分类文件与原件相同。';
   }
   if(done&&written<rows.length)sub+=' 其中 '+(rows.length-written)+' 份未生成副本。';
+  if(done&&cleared&&kept)sub+=' 按选择保留了 '+kept+' 项设备标识。';
   if(done&&written&&same)sub+=' '+same+' 份无需清理。';
   const pendingCard=single?'<div class="paper">'+doc(esc(rows[0].name),rows[0].errors?.length?esc(rows[0].errors[0]):'保留原值，详情中可查看字段位置',icon(rows[0].name))+previewClues+
    (clues.length>3?'<div class="path">另有 '+(clues.length-3)+' 条线索见详情</div>':'')+'</div>':
    (pending.length||unavailable.length)?'<div class="paper">'+(pending.length?doc(esc(pending[0].name),esc(reason(pending[0])),icon(pending[0].name)):note(esc(unavailable[0])))+'</div>':'';
   const checks=clean.length?'<div class="summ">'+good('解码复检通过')+good(pages+' 页版式一致')+'</div>':'';
-  const action=done&&written?act('output',attention||!clean.length?'查看分类结果':'查看清理副本','mainact','folder'):!done&&attention&&!cancelled?act('go','分类保存原件','mainact','folder'):act('again','选择其他文件');
+  const action=done&&written?act('output',attention||!clean.length?'查看分类结果':'查看清理副本','mainact','folder'):!done&&attention&&!cancelled&&rows.length>failed?act('go','分类保存原件','mainact','folder'):act('again','选择其他文件');
   html='<div class="pane"><div class="inner">'+(attention?'<div class="notice">'+sym('info')+'</div>':clean.length?root.querySelector('#bp-done-art').innerHTML:'<div class="summ">'+good('已检查 '+rows.length+' 份文件')+'</div>')+
     '<h2 class="headline '+(attention?'warn':clean.length?'approved':'')+'">'+head+'</h2><p class="sub">'+sub+'</p>'+checks+pendingCard+hint+
-    buttons(action)+tools(link('details',pending.length?'查看待复核项':done?'查看复检详情':'检测详情'),done&&result.backup?link('backup','查看原件备份'):!done&&!attention?link('go','分类保存原件'):'')+
+    choice+buttons(action)+tools(link('details',review?'查看待复核项':done?'查看复检详情':'检测详情'),done&&result.backup?link('backup','查看原件备份'):!done&&!attention?link('go','分类保存原件'):'')+
     '</div></div>';
  }
  show('result',html);
@@ -218,9 +239,12 @@ function details(){
   const clearedAddresses=list.filter(i=>network(i)&&i.action==='clean').length;
   const hiddenCount=list.filter(i=>hidden(i)&&i.action==='review').length;
   const removed=list.filter(i=>hidden(i)&&i.action==='clean').length;
-  const incomplete=(r.errors?.length&&!r.layoutOnly)||r.status==='cancelled';
-  const idStatus=hiddenCount||removed?[removed?(r.cleaned?'已清理 ':r.canClean?'可清理 ':'未清理 ')+removed+' 项':'',hiddenCount?hiddenCount+' 项待核对':''].filter(Boolean).join(' · '):incomplete?'未完整核实':'未发现相关标识';
-  const ipStatus=addressCount||clearedAddresses?[clearedAddresses?(r.cleaned?'已清理 ':r.canClean?'可清理 ':'未清理 ')+clearedAddresses+' 项':'',addressCount?addressCount+' 项待核对':''].filter(Boolean).join(' · '):incomplete?'未完整核实':'未发现地址线索';
+  const incomplete=(r.errors?.length&&!r.layoutOnly)||r.status==='failed'||r.status==='cancelled';
+  function describe(clean,review,kept,empty){
+   return [clean?(r.cleaned?'已清理 ':r.status==='ready'||r.canClean?'可清理 ':'未清理 ')+clean+' 项':'',kept?'保留 '+kept+' 项':'',review?review+' 项待核对':''].filter(Boolean).join(' · ')||(incomplete?'未完整核实':empty);
+  }
+  const idStatus=describe(removed,hiddenCount,list.filter(i=>hidden(i)&&retained(i)).length,'未发现相关标识');
+  const ipStatus=describe(clearedAddresses,addressCount,list.filter(i=>network(i)&&retained(i)).length,'未发现地址线索');
   function item(i,residual=false){
    const label=residual?'复检仍发现':i.action==='clean'?(r.cleaned?'已清理':r.status==='ready'||r.canClean?'可清理':'未清理'):i.action==='review'?'待核对':'保留';
    const statusLine=!residual&&i.action==='review'&&!i.reason?'':'<small class="'+(i.action==='review'||residual?'warn':'')+'">'+label+(i.reason?'　'+esc(i.reason):'')+'</small>';
@@ -239,6 +263,13 @@ function details(){
 function message(head,body,action){
  show('message',box(head,esc(body),buttons(act(action||'back',result?'返回结果':'重新选择'))));
 }
+screen.addEventListener('change',ev=>{
+ if(ev.target.id!=='device-choice'||stage!=='result'||working)return;
+ working=true;
+ tool.disabled=true;
+ screen.querySelectorAll('input,button').forEach(el=>el.disabled=true);
+ send('devices',{includeDevices:ev.target.checked});
+});
 root.addEventListener('click',ev=>{
  const btn=ev.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const k=btn.dataset.action;
@@ -270,6 +301,20 @@ bridge.addEventListener('message',e=>{
  const m=e.data;
  if(m.event==='progress'){progress(m);return}
  if(m.event==='scanned'||m.event==='done'){complete(m);return}
+ if(m.event==='selection'){
+  // The engine recomputes the whole plan. Never promote a read-only item in the view.
+  const previous=screen.querySelector('#device-choice:disabled');
+  if(!previous||stage!=='result'||!working)return;
+  const top=previous.getBoundingClientRect().top;
+  working=false;result=m;summary();
+  screen.querySelector('.pane').classList.add('selection');
+  const current=screen.querySelector('#device-choice');
+  if(current){
+   current.focus({preventScroll:true});
+   window.scrollBy(0,current.getBoundingClientRect().top-top);
+  }
+  return;
+ }
  resetMotion();working=false;
  switch(m.event){
  case 'ready':catalog=m.catalog||[];start();break;

@@ -14,10 +14,10 @@ const {chromium}=require("playwright"),fs=require('fs'),assert=require('node:ass
  await page.setContent(src);
  assert.equal(await page.title(),'标小净');
  assert.equal(await page.locator('#bid-glass').getAttribute('aria-label'),'标小净');
- assert.equal(await page.locator('.bar .name').textContent(),'标小净1.4');
+ assert.equal(await page.locator('.bar .name').textContent(),'标小净1.4.2');
  const event=async m=>page.evaluate(x=>window.deliver(x),m);
  const hit=name=>page.getByRole('button',{name,exact:true}).click();
- const grab=async name=>{await page.waitForTimeout(270);await page.screenshot({path:'output/playwright/v14-'+name+'.png',fullPage:true,animations:'disabled'})};
+ const grab=async name=>{await page.waitForTimeout(270);await page.screenshot({path:'output/playwright/v142-'+name+'.png',fullPage:true,animations:'disabled'})};
  const last=()=>page.evaluate(()=>window.messages.at(-1));
  const info=async()=>console.log(await page.evaluate(()=>[document.querySelector('h1,h2')?.textContent,document.body.scrollHeight,document.body.scrollWidth]));
  const items=['作者','最后保存者','公司'].map((k,i)=>({kind:'文档属性',where:'文档 / '+k,value:['林明','赵清','示例工程有限公司'][i],action:'clean',reason:'未被正文引用的文档级属性'}));
@@ -88,6 +88,53 @@ const {chromium}=require("playwright"),fs=require('fs'),assert=require('node:ass
  assert.doesNotMatch(await record.innerText(),/待核对|只读、含其他字段/);
  assert.doesNotMatch(await page.locator('body').innerText(),/平台上传环境|“不适用”表示/);
  await hit('返回结果');
+ const opt=page.getByRole('checkbox',{name:'删除可选设备标识（1 项）',exact:true});
+ assert.equal(await page.getByRole('checkbox').count(),0); // review only
+ const held={...encoded,kind:'设备标识字段 · hdid',action:'info',deviceOptional:true,reason:'未勾选删除，已保留此属性'};
+ const selected={...held,action:'clean',reason:'独立个人属性'};
+ const optional={...scanned,deviceCount:1,includeDevices:false,rows:[{...one,status:'unchanged',items:[held],checks:[]}]};
+ const accepted={...optional,event:'selection',includeDevices:true,rows:[{...one,items:[selected],checks:[]}]};
+ await event(optional);assert.equal(await opt.isChecked(),false);await grab('device-only');
+ assert.equal(await page.locator('[data-action=go]').innerText(),'分类保存原件');
+ assert.doesNotMatch(await page.locator('body').innerText(),/未发现|待复核/);
+ await hit('检测详情');
+ assert.match(await page.locator('body').innerText(),/保留 1 项/);
+ assert.doesNotMatch(await page.locator('body').innerText(),/未发现相关标识/);
+ await hit('返回结果');await opt.check();
+ assert.deepEqual(await last(),{cmd:'devices',includeDevices:true});
+ assert.equal(await page.locator('[data-action=go]').isDisabled(),true);
+ assert.equal(await opt.isDisabled(),true);
+ await event(accepted);
+ assert.equal(await opt.isChecked(),true);
+ assert.equal(await opt.evaluate(el=>document.activeElement===el),true);
+ assert.match(await page.locator('h2').innerText(),/发现 1 项可清理信息/);
+ await hit('检测详情');assert.match(await page.locator('body').innerText(),/可清理 1 项/);
+ await hit('返回结果');assert.equal(await opt.isChecked(),true);
+ await opt.uncheck();assert.deepEqual(await last(),{cmd:'devices',includeDevices:false});
+ await event({...optional,event:'selection'});
+ assert.equal(await opt.isChecked(),false);assert.equal(await page.getByText('一键清理').count(),0);
+ await event({...optional,rows:[{...one,items:[...items,held]}]});
+ await grab('device-off');
+ assert.equal(await page.evaluate(()=>document.body.scrollHeight<=window.innerHeight),true);
+ assert.match(await page.locator('h2').innerText(),/发现 3 项可清理信息/);
+ await opt.check();await event({...accepted,rows:[{...one,items:[...items,selected]}]});
+ assert.match(await page.locator('h2').innerText(),/发现 4 项可清理信息/);
+ await grab('device-on');
+ assert.equal(await page.evaluate(()=>document.body.scrollHeight<=window.innerHeight),true);
+ await hit('一键清理');assert.deepEqual(await last(),{cmd:'clean'});
+ await event({...done,deviceCount:1,includeDevices:true});
+ assert.equal(await page.getByRole('checkbox').count(),0);
+ await hit('重新选择');assert.equal((await last()).cmd,'reset');
+ await event(optional);assert.equal(await opt.isChecked(),false);
+ await event(accepted);assert.equal(await opt.isChecked(),false); // stray response
+ await event({...optional,cancelled:true});assert.equal(await page.getByRole('checkbox').count(),0);
+ await event({...optional,rows:[{...user,items:[held,user.items[0]]}]});
+ await opt.check();
+ await event({...accepted,rows:[{...user,canClean:true,items:[selected,user.items[0]]}]});
+ assert.match(await page.locator('h2').innerText(),/发现 1 项可清理信息/);
+ assert.match(await page.locator('body').innerText(),/editor-0017/);
+ await hit('检测详情');assert.match(await page.locator('body').innerText(),/可清理 1 项 · 1 项待核对/);
+ await hit('返回结果');
  const half={...user,canClean:true,images:1,items:[{...user.items[0],action:'clean',reason:'移除可选联系人信息'},user.items[1]]};
  await event({...scanned,rows:[half]});await grab('can-partial');
  assert.match(await page.locator('body').innerText(),/editor-0017/);
@@ -107,6 +154,18 @@ const {chromium}=require("playwright"),fs=require('fs'),assert=require('node:ass
  await event({...done,skipped:1,skipNote:'HNSTF 1 份'});
  assert.match(await page.locator('body').innerText(),/HNSTF 1 份/);
  assert.match(await page.locator('h2').innerText(),/1 份未检查/);
+ const failed={...one,status:'failed',items:[],checks:[],errors:['文件无法读取']};
+ for(const run of [scanned,done]){
+  await event({...run,rows:[failed]});
+  assert.match(await page.locator('h2').innerText(),/1 份未完成/);
+  assert.doesNotMatch(await page.locator('body').innerText(),/待复核|分类保存原件|已清理|复检通过/);
+  if(run===done)assert.match(await page.locator('body').innerText(),/1 份未生成副本/);
+  await hit(run===done?'查看复检详情':'检测详情');
+  assert.match(await page.locator('body').innerText(),/未完整核实/);
+  await hit('返回结果');
+ }
+ await event({...done,rows:[clean,{...failed,index:1}, {...other,index:2}]});
+ assert.match(await page.locator('h2').innerText(),/1 份通过，1 份待复核，1 份未完成/);
  const kept={...one,status:'review',layoutOnly:true,layout:'导出超时',cleaned:0,canClean:false,
   errors:['原件对照页导出超时（210 秒）'],dest:'待人工复核/版式待核/技术方案.docx',
   checks:checks.map((c,n)=>n===1?{...c,state:'retained',label:'3 项未清理'}:n===6?{...c,state:'checked',label:'已查 85 张'}:c)};
@@ -128,6 +187,17 @@ const {chromium}=require("playwright"),fs=require('fs'),assert=require('node:ass
  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
  await event(audit);assert.equal(await page.locator('.audit-line.done').count(),8);
  await event(scanned);await hit('重新选择');await grab('dark');
+ const grouped={...user.items[0],action:'info',reason:held.reason,deviceOptional:true};
+ await event({...optional,rows:[{...one,items:[...items,grouped,held]}]});
+ assert.match(await page.locator('body').innerText(),/同一记录/);
+ await grab('device-dark');
+ await opt.check();await event({...accepted,rows:[{...one,items:[...items,{...grouped,action:'clean'},selected]}]});
+ assert.match(await page.locator('h2').innerText(),/发现 5 项可清理信息/);
+ assert.equal(await page.evaluate(()=>document.body.scrollWidth<=window.innerWidth),true);
+ await opt.uncheck();await event({event:'error',message:'选择未保存'});
+ await hit('返回结果');assert.equal(await opt.isChecked(),true);
+ assert.equal(await page.locator('[data-action=again]').isEnabled(),true);
+ await hit('重新选择');assert.equal(await page.getByRole('checkbox').count(),0);
  await event({...scanned,rows:[{...other,index:0}]});await hit('分类保存原件');assert.equal((await last()).cmd,'clean');
  await event({...done,rows:[{...other,index:0}]});await info();
  assert.equal(await page.evaluate(()=>document.body.scrollWidth<=window.innerWidth),true);

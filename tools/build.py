@@ -7,7 +7,7 @@ import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 DEPS = PROJECT / "deps"
-OUT = PROJECT / "dist" / "BidPrivacy-1.4"
+OUT = PROJECT / "dist" / "BidPrivacy-1.4.2"
 OFFICE = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "LibreOffice"
 SKIP = {"__pycache__", ".git", ".pytest_cache", "tests", "test"}
 count = 0

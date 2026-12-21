@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, os, sys, tempfile, unittest, zipfile
 PROJECT=Path(__file__).resolve().parents[1]
-BASE=PROJECT/'dist/BidPrivacy-1.4' if os.environ.get('BID_TEST_DIST')=='1' else PROJECT
+BASE=PROJECT/'dist/BidPrivacy-1.4.2' if os.environ.get('BID_TEST_DIST')=='1' else PROJECT
 sys.path[:0]=[str(BASE/'app'),str(BASE/'vendor'),str(PROJECT/'tests')]
 from main import Batch
 from test_formats import modern_file

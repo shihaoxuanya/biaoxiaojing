@@ -3,6 +3,7 @@ from pathlib import Path
 import os, io, zipfile
 from scan_context import Context, ROOT, parser, digest, MAX_FILE, shorten_err
 from checklist import checklist
+from device_choice import edit_scope, keep_unselected
 import render_office
 def issues(ctx):
     return list(dict.fromkeys(ctx.blocks+ctx.unknown))
@@ -58,6 +59,11 @@ def scan_file(path,opts,expected,work,progress):
     if expected and stamp!=expected:raise ValueError('文件已变化，请重新选择并检测')
     progress('正在解析文件', '核对文件结构，逐层解码属性中的账号、设备和网络信息')
     ctx=inspect(data,ext)
+    # The first pass inventories eligible fields. Only a second, digest-bound
+    # pass can generate an output, with a choice made for this batch.
+    include_devices=isinstance(opts,dict) and opts.get('includeDevices') is True
+    if expected and not include_devices:
+        ctx.items=keep_unselected(ctx.items)
     result=ctx.result()
     result.update(sha=stamp,size=len(data),pages=0,layout='未生成副本',errors=[],cleaned=0)
     result['format']=ext[1:].upper()
@@ -70,6 +76,7 @@ def scan_file(path,opts,expected,work,progress):
     result['canClean']=bool(candidates and not problems and (not review or ext in ('.docx','.xlsx','.pdf')))
     if not result['canClean']:
         for candidate in candidates:
+            candidate.pop('deviceOptional',None)
             candidate.update(action='review',reason='文件受保护或未能完成安全检查，本项原样保留')
     result['errors']=problems
     if not expected:
@@ -86,38 +93,49 @@ def scan_file(path,opts,expected,work,progress):
     try:
         progress('正在清理副本','保留原件，只处理允许修改的属性')
         module=parser(ext)
-        out=module.clean(data,ext,ctx)
+        with edit_scope(include_devices):
+            out=module.clean(data,ext,ctx)
         if not out or out==data:raise ValueError('目标字段未被清理')
         tmp=work/'out';tmp.write_bytes(out)
         out=tmp.read_bytes()
         progress('正在二次检查','重新读取副本，逐层解码并复查底层标识')
         post=inspect(out,ext)
+        if not include_devices:
+            post.items=keep_unselected(post.items)
         result['postDecodedLayers']=post.decoded_layers
         errors.extend(issues(post))
         remaining=[r for r in post.items if r['action']=='review']
-        residual=[r for r in post.items if r['action']=='clean']
         key=lambda r:(r['kind'],r['where'],r['value'])
         # A re-encoded copy may otherwise demote a previously editable value to
         # informational metadata under another key. Do not publish this change.
         targeted={(i['kind'],i['value']) for i in candidates}
         old_exempt={(i['kind'],i['where'],i['value']) for i in ctx.items if i['action']!='clean'}
-        if any((i['kind'],i['value']) in targeted and key(i) not in old_exempt for i in post.items):
+        def still_present(item):
+            return (item['kind'],item['value']) in targeted and key(item) not in old_exempt
+        residual=[r for r in post.items if r['action']=='clean' or still_present(r)]
+        if any(still_present(r) for r in residual):
             errors.append('二次解码仍检出应清理的字段')
-        if residual or sorted(map(key,remaining))!=sorted(map(key,review)):
-            errors.append('授权清理项仍有残留，或需保留的属性出现差异')
-            result['residual']=residual+remaining
+        # Intended retentions are not failed removals. Both failures still block publication.
+        if residual:
+            errors.append('授权清理项仍有残留')
+            result['residual']=residual
+        def retained_keys(items):
+            return sorted(key(item) for item in items if item.get('deviceOptional') and item['action']=='info')
+        if sorted(map(key,remaining))!=sorted(map(key,review)) or retained_keys(post.items)!=retained_keys(ctx.items):
+            errors.append('需保留的属性出现差异')
         if ctx.assets_hash!=post.assets_hash or ctx.nested!=post.nested:errors.append('内嵌附件发生变化')
         fresh=dict(post.result(),format=result['format'],errors=errors)
         post_checks=checklist(fresh,previous=result if not errors else None)
         # No "removed" status before structural and page comparison succeed.
         progress('正在二次检查',dict(checks=checklist(fresh),phase='rescan'))
-        if ext=='.pdf':
-            errors.extend(module.verify(data,out,ext,onpage))
-        else:
-            errors.extend(module.verify(data,out,ext))
-            if not errors and not issues(ctx):
-                layout_only=True
-                errors.extend(render(work,ext,data,out,onpage,progress,ctx.assets))
+        with edit_scope(include_devices):
+            if ext=='.pdf':
+                errors.extend(module.verify(data,out,ext,onpage))
+            else:
+                errors.extend(module.verify(data,out,ext))
+        if ext!='.pdf' and not errors and not issues(ctx):
+            layout_only=True
+            errors.extend(render(work,ext,data,out,onpage,progress,ctx.assets))
         if not result['pages'] and not errors:errors.append('未能完成逐页版式核对')
         errors.extend(issues(ctx))
     except TimeoutError as exc:

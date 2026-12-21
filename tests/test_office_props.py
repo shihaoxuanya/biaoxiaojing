@@ -9,7 +9,7 @@ from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-DIST = ROOT / "dist/BidPrivacy-1.4"
+DIST = ROOT / "dist/BidPrivacy-1.4.2"
 BASE = DIST if os.getenv("BID_TEST_DIST") == "1" else ROOT
 sys.path[:0] = [str(BASE / "app"), str(BASE / "vendor"), str(ROOT / "tests")]
 import check
@@ -66,6 +66,12 @@ def pack(parts):
 
 def values(ctx, action):
     return {x["value"] for x in ctx.items if x["action"] == action}
+
+
+def space_marked(parts):
+    core = parts[CORE].replace('<dc:title>', '<dc:title xml:space="preserve">')
+    core = core.replace('<dc:subject ', '<dc:subject xml:space="default" ')
+    return {**parts, CORE: core}
 
 
 class OptionalProperties(unittest.TestCase):
@@ -141,6 +147,37 @@ class OptionalProperties(unittest.TestCase):
                 self.assertEqual(office.clean(out,ext,post),out)
                 self.assertTrue(office.verify(src,src,ext))
 
+    def test_space_markers_only_on_plain_unreferenced_properties(self):
+        for ext in (".docx", ".xlsx"):
+            for linked in (False, True):
+                with self.subTest(ext=ext, linked=linked):
+                    parts = space_marked(sample(self.dir / ("spaces" + ext)))
+                    parts[APP] = parts[APP].replace("Normal.dotm", "Normal")
+                    if linked:
+                        if ext == ".docx":
+                            parts["word/header1.xml"] = (
+                                f'<w:hdr xmlns:w="{W}"><w:fldSimple w:instr="TITLE"/></w:hdr>')
+                        else:
+                            sheet = "xl/worksheets/sheet1.xml"
+                            parts[sheet] = parts[sheet].replace("SUM(A1:A2)", "TITLE()")
+                    source = pack(parts)
+                    ctx = check.inspect(source, ext)
+                    expected = {TITLE} if linked else set()
+                    self.assertEqual(values(ctx, "review"), expected)
+                    self.assertEqual(values(ctx, "clean"), EXPECTED - expected - {"Normal.dotm"})
+                    result = office.clean(source, ext, ctx)
+                    self.assertFalse(office.verify(source, result, ext))
+                    post = check.inspect(result, ext)
+                    self.assertFalse(values(post, "clean"))
+                    self.assertEqual(values(post, "review"), expected)
+                    self.assertEqual(values(post, "info"), {ICV, "Normal"})
+                    with ZipFile(BytesIO(result)) as z:
+                        self.assertNotIn(SUBJECT.encode(), z.read(CORE))
+                        self.assertEqual(TITLE.encode() in z.read(CORE), linked)
+                        for name, raw in parts.items():
+                            if name not in (CORE, APP, CUSTOM):
+                                self.assertEqual(z.read(name), raw.encode())
+
     def test_sheet_functions_protect_corresponding_core_fields(self):
         for field,expected in (("TITLE()",TITLE),("SUBJECT()",SUBJECT)):
             parts=sample(self.dir/"formula.xlsx")
@@ -204,6 +241,9 @@ class OptionalProperties(unittest.TestCase):
             (CORE, "<cp:revision>", '<cp:revision extra="1">', "19"),
             (CORE, "<cp:revision>", "<cp:revision>1</cp:revision><cp:revision>", "19"),
             (CORE, "<dc:title>", '<dc:title type="private">', TITLE),
+            (CORE, "<dc:title>", '<dc:title xml:space="private">', TITLE),
+            (CORE, "<dc:title>", '<dc:title xml:lang="not a language tag">', TITLE),
+            (CORE, "<dc:title>", '<dc:title xml:space="default" type="private">', TITLE),
             (CORE, "<dc:title>", "<dc:title>other</dc:title><dc:title>", TITLE),
             (CORE, "<dc:title>", '<dc:title xmlns:dc="urn:vendor">', TITLE),
             (CORE, SUBJECT, f"<dc:other>{SUBJECT}</dc:other>", SUBJECT),
@@ -241,12 +281,13 @@ class OptionalProperties(unittest.TestCase):
         for ext, pages in ((".docx", 2), (".xlsx", 1)):
             with self.subTest(ext=ext), patch("check.ROOT", DIST):
                 path = self.dir / ("test" + ext)
-                original = pack(sample(path))
+                original = pack(space_marked(sample(path)))
                 path.write_bytes(original)
                 work = self.dir / ext[1:]
                 work.mkdir()
                 row = check.scan_file(path, {}, digest(original), work, lambda *event: None)
                 self.assertEqual(row["status"], "cleaned", row)
+                self.assertEqual(row["cleaned"], len(EXPECTED))
                 self.assertEqual(row["pages"], pages)
                 self.assertEqual(path.read_bytes(), original)
                 self.assertFalse(values(check.inspect((work / "out").read_bytes(), ext), "clean"))

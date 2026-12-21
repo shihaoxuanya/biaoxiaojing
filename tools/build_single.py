@@ -9,9 +9,9 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "release"
-ZIP = RELEASE / "标小净-1.4-win-x64.zip"
-OUTPUT = RELEASE / "标小净.exe"
-CHECKSUM = RELEASE / "SHA256SUMS-标小净-1.4-single.txt"
+ZIP = RELEASE / "标小净-1.4.2-win-x64.zip"
+OUTPUT = RELEASE / "标小净-1.4.2.exe"
+CHECKSUM = RELEASE / "SHA256SUMS-标小净-1.4.2-single.txt"
 COMPILER = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 
 
@@ -40,7 +40,7 @@ def index(archive):
 
 def build():
     zip_hash = digest(ZIP)
-    expected = (RELEASE / "SHA256SUMS-标小净-1.4.txt").read_text(encoding="utf-8").splitlines()
+    expected = (RELEASE / "SHA256SUMS-标小净-1.4.2.txt").read_text(encoding="utf-8").splitlines()
     if f"{zip_hash}  {ZIP.name}" not in expected:
         raise ValueError("Portable ZIP and SHA-256 manifest differ. No executable was created.")
     (ROOT / "qa").mkdir(exist_ok=True)

@@ -4,7 +4,7 @@ import os, sys, tempfile, unittest, io
 from PIL import Image,PngImagePlugin
 from unittest.mock import patch
 src=Path(__file__).resolve().parents[1]
-base=src/'dist/BidPrivacy-1.4' if os.environ.get('BID_TEST_DIST')=='1' else src
+base=src/'dist/BidPrivacy-1.4.2' if os.environ.get('BID_TEST_DIST')=='1' else src
 sys.path[:0]=[str(base/'app'),str(base/'vendor'),str(src/'tests')]
 from scan_context import Context, digest
 import main
@@ -49,6 +49,23 @@ class Guardrails(unittest.TestCase):
             self.assertIn('待人工复核',output.parts)
             self.assertEqual(output.read_bytes(),originals[r['name']])
             self.assertEqual((self.root/r['name']).read_bytes(),originals[r['name']])
+
+    def test_unreadable_file_keeps_initial_error_while_remaining_files_are_cleaned(self):
+        missing = self.root / 'missing.pdf'
+        good = self.root / 'ok.pdf'
+        good.write_bytes(document())
+        with patch('main.enumerate_files', return_value=(
+                [(missing, Path(missing.name)), (good, Path(good.name))], self.root, [], 0)):
+            self.batch.scan([missing, good])
+        failure = self.batch.rows[0].copy()
+        self.assertEqual(failure['status'], 'failed')
+        self.assertFalse(failure.get('sha'))
+        self.assertIn('源文件已移动', failure['errors'][0])
+        self.batch.clean()
+        self.assertEqual(self.batch.rows[0], failure)
+        self.assertNotIn('backup', self.batch.rows[0])
+        self.assertNotIn('dest', self.batch.rows[0])
+        self.assertEqual(self.batch.rows[1]['status'], 'cleaned')
 
     def test_file_change_after_verification(self):
         src=self.root/'原件.pdf';src.write_bytes(document())

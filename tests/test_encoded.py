@@ -15,7 +15,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import zlib
 
 BASE = Path(__file__).resolve().parents[1]
-DIST = BASE / "dist/BidPrivacy-1.4" if os.environ.get("BID_TEST_DIST") == "1" else BASE
+DIST = BASE / "dist/BidPrivacy-1.4.2" if os.environ.get("BID_TEST_DIST") == "1" else BASE
 sys.path[:0] = [str(DIST / "app"),str(DIST / "vendor"),str(BASE / "tests")]
 from test_hidden import fixture,OD,W
 from test_legacy import custom_stream,string_value
@@ -197,7 +197,7 @@ class Encoded(unittest.TestCase):
         raw=self.commondata_fixture()
         start=scan_file(self.path,{},'',self.root,lambda *a:None)
         with patch('check.render',return_value=['版式发生变化']):
-            row=scan_file(self.path,{},start['sha'],self.root,lambda *a:None)
+            row=scan_file(self.path,{'includeDevices':True},start['sha'],self.root,lambda *a:None)
         self.assertEqual(row['status'],'review')
         self.assertEqual(row['cleaned'],0)
         self.assertEqual((self.root/'out').read_bytes(),raw)
@@ -345,7 +345,7 @@ class Encoded(unittest.TestCase):
         fake=make(self.root/'other.docx',enc(enc(RAW)))
         pre=scan_file(self.path,{},'',self.root,lambda *args:None)
         with patch('office_modern.clean',return_value=fake):
-            done=scan_file(self.path,{},pre["sha"],self.root,lambda *args:None)
+            done=scan_file(self.path,{'includeDevices':True},pre["sha"],self.root,lambda *args:None)
         self.assertEqual(done['status'],'review')
         self.assertGreater(done['postDecodedLayers'],done['decodedLayers'])
         self.assertTrue(any('二次解码' in err for err in done["errors"]))
@@ -356,6 +356,8 @@ class Encoded(unittest.TestCase):
         events=[]
         batch=Batch(None,lambda **e:events.append(e))
         batch.scan([self.path])
+        self.assertFalse(batch.include_devices)
+        batch.select_devices(True)
         self.assertEqual(batch.rows[0]['status'],'ready',batch.rows)
         batch.clean()
         row=batch.rows[0]

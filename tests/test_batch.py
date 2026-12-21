@@ -13,7 +13,7 @@ import unittest
 
 BASE = Path(__file__).resolve().parents[1]
 if os.environ.get("BID_TEST_DIST") == "1":
-    BASE = BASE / "dist/BidPrivacy-1.4"
+    BASE = BASE / "dist/BidPrivacy-1.4.2"
 sys.path[:0] = [str(BASE / "app"), str(BASE / "vendor")]
 
 import pikepdf

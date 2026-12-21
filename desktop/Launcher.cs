@@ -15,8 +15,8 @@ using Msg = System.Collections.Generic.Dictionary<string,object>;
 
 [assembly: System.Reflection.AssemblyTitle("标小净")]
 [assembly: System.Reflection.AssemblyProduct("标小净")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.2.0")]
 
 internal sealed class Window : Form {
     readonly string home = AppDomain.CurrentDomain.BaseDirectory;
@@ -29,7 +29,7 @@ internal sealed class Window : Form {
     string[] paths;
     bool closing, busy, authorized;
     public Window() {
-        Text="标小净 1.4";
+        Text="标小净 1.4.2";
         BackColor=Color.White;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
@@ -156,10 +156,11 @@ internal sealed class Window : Form {
                 dropped=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).Where(p=>!String.IsNullOrWhiteSpace(p)).ToArray();
             }
             // Defer native dialogs until WebView2 has returned from its event callback.
-            OnThread(()=>Dispatch(cmd,dropped));
+            bool includeDevices = req.ContainsKey("includeDevices") && Object.Equals(req["includeDevices"], true);
+            OnThread(()=>Dispatch(cmd,dropped,includeDevices));
         }catch(Exception ex){Error(ex.Message);}
     }
-    void Dispatch(string cmd,string[] dropped){
+    void Dispatch(string cmd,string[] dropped,bool includeDevices){
         try{
             if(closing||busy)return;
             switch(cmd) {
@@ -184,6 +185,7 @@ internal sealed class Window : Form {
                 if(paths==null||paths.Length==0)throw new Exception("未能读取拖入的路径，请使用“选择文件”。");
                 BeginWork();
                 Write(new {cmd="scan",paths=paths});break;
+            case "devices":busy=true;Write(new {cmd="devices",includeDevices=includeDevices});break;
             case "clean":BeginWork();Write(new {cmd="clean"});break;
             case "report":
                 using(var picker=new SaveFileDialog{Title="保存报告（含完整原值，请勿随标书提交）",DefaultExt="html",Filter="HTML 报告|*.html",
@@ -250,7 +252,18 @@ internal sealed class Window : Form {
         var title=await w.ExecuteScriptAsync("document.querySelector('h1,h2')?.textContent");
         Console.WriteLine("UI "+title);
         if(ev=="ready")await w.ExecuteScriptAsync("document.querySelector('[data-action=one]').click()");
-        else if(ev=="scanned")await w.ExecuteScriptAsync("document.querySelector('[data-action=go]').click()");
+        else if(ev=="scanned" && Environment.GetCommandLineArgs().Contains("--test-device-choice")){
+            if(await w.ExecuteScriptAsync("document.querySelector('#device-choice')?.checked")!="false"){
+                Environment.ExitCode=3;busy=false;Close();return;
+            }
+            await w.ExecuteScriptAsync("document.querySelector('#device-choice').click()");
+        }
+        else if(ev=="scanned"||ev=="selection"){
+            if(ev=="selection" && await w.ExecuteScriptAsync("document.querySelector('#device-choice')?.checked")!="true"){
+                Environment.ExitCode=4;busy=false;Close();return;
+            }
+            await w.ExecuteScriptAsync("document.querySelector('[data-action=go]').click()");
+        }
         else if(ev=="done"||ev=="error"){Environment.ExitCode=title.Contains("复检通过")?0:1;busy=false;Close();}
     }
 #endif

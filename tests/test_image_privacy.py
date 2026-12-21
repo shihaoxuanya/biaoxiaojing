@@ -9,7 +9,7 @@ from unittest.mock import patch
 import zlib
 
 PROJECT = Path(__file__).resolve().parents[1]
-ROOT = PROJECT / "dist/BidPrivacy" if os.environ.get("BID_TEST_DIST") == "1" else PROJECT
+ROOT = PROJECT / "dist/BidPrivacy-1.4.2" if os.environ.get("BID_TEST_DIST") == "1" else PROJECT
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "vendor")]
 from PIL import Image, ImageOps, PngImagePlugin
 from PIL.TiffImagePlugin import IFDRational as R

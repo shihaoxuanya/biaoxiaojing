@@ -26,7 +26,7 @@ from lxml import etree as ET
 import pikepdf as pdf
 import pypdfium2 as pdfium
 from identifiers import classify, personal_property, protected_origin
-from scan_context import reserved
+from scan_context import plain_xml_text, reserved
 from encoded_metadata import decode, private_slot
 
 
@@ -294,12 +294,13 @@ def _xmp(raw):
             if not label:
                 continue
             values = [s for s in prop.itertext() if s.strip()]
-            simple = not prop.attrib and not (prop.tail or "").strip() and (not len(prop) or (
-                prop.tag in _AUTHORS and len(prop) == 1
+            literal = plain_xml_text(prop) if prop.tag in _AUTHORS else not prop.attrib and not len(prop)
+            simple = not (prop.tail or "").strip() and (literal or (
+                prop.tag in _AUTHORS and not prop.attrib and len(prop) == 1
                 and prop[0].tag in {_RDF + "Seq", _RDF + "Bag", _RDF + "Alt"}
                 and not prop[0].attrib and not (prop.text or "").strip()
                 and not (prop[0].text or "").strip() and not (prop[0].tail or "").strip()
-                and all(li.tag == _RDF + "li" and not len(li) and not li.attrib and not (li.tail or "").strip()
+                and all(li.tag == _RDF + "li" and plain_xml_text(li) and not (li.tail or "").strip()
                         for li in prop[0])))
             if not simple:
                 issues.append(f"XMP {label}含关联数据，仅作只读检查")

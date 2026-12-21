@@ -10,7 +10,7 @@ import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
 PROJECT = Path(__file__).resolve().parents[1]
-BASE = PROJECT / "dist/BidPrivacy-1.4" if os.environ.get("BID_TEST_DIST") == "1" else PROJECT
+BASE = PROJECT / "dist/BidPrivacy-1.4.2" if os.environ.get("BID_TEST_DIST") == "1" else PROJECT
 sys.path[:0] = [str(BASE / "app"), str(BASE / "vendor"), str(PROJECT / "tests")]
 from main import Batch
 from PIL import Image,PngImagePlugin
@@ -107,6 +107,8 @@ class HiddenFields(unittest.TestCase):
         originals = {p.name: p.read_bytes() for p in (word, excel)}
         self.batch.scan([self.folder])
         self.assertEqual(self.events[-1]["event"], "scanned")
+        self.assertFalse(self.events[-1]["includeDevices"])
+        self.batch.select_devices(True)
         self.assertEqual(len(self.batch.rows), 2)
         for row in self.batch.rows:
             is_word = row["name"] == word.name
@@ -205,6 +207,7 @@ class HiddenFields(unittest.TestCase):
             for k,v in parts.items():z.writestr(k,v)
         original=path.read_bytes()
         self.batch.scan([path])
+        self.batch.select_devices(True)
         row=self.batch.rows[0]
         self.assertEqual(row["status"],"ready",row)
         expected=set(fields.values())|{HDID,"example-login","Local Photographer"}

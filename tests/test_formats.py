@@ -1,6 +1,6 @@
 """Exercise the shipped Batch and its isolated workers on five synthetic formats.
 
-Run after assembling dist/BidPrivacy-1.4. The actual test always launches the
+Run after assembling dist/BidPrivacy-1.4.2. The actual test always launches the
 bundled interpreter and imports exclusively from the packaged app and vendor.
 """
 import hashlib
@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
-DIST = Path(__file__).resolve().parents[1] / "dist" / "BidPrivacy-1.4"
+DIST = Path(__file__).resolve().parents[1] / "dist" / "BidPrivacy-1.4.2"
 PYTHON = DIST / "runtime" / "python.exe"
 LO = DIST / "LibreOffice" / "program"
 AUTHOR = "Fixture Author"
@@ -84,7 +84,15 @@ def fixture_files(folder):
             page = pdf.add_blank_page(page_size=(595, 842))
             page.Contents = pdf.make_stream(f"0.1 0.3 0.8 rg 30 {650-20*i} 160 36 re f".encode("ascii"))
         pdf.docinfo["/Author"] = AUTHOR
-        pdf.save(folder / "附件.pdf")
+        xmp = b'''<x:xmpmeta xmlns:x="adobe:ns:meta/">
+          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                   xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <rdf:Description rdf:about="">
+              <dc:creator><rdf:Seq><rdf:li xml:lang="en" xml:space="preserve">Second Author</rdf:li></rdf:Seq></dc:creator>
+            </rdf:Description>
+          </rdf:RDF></x:xmpmeta>'''
+        pdf.Root.Metadata = pdf.make_stream(xmp, Type=pikepdf.Name.Metadata, Subtype=pikepdf.Name.XML)
+        pdf.save(folder / "附件.pdf", fix_metadata_version=False)
 
 
 class PackagedFormats(unittest.TestCase):
@@ -97,6 +105,7 @@ class PackagedFormats(unittest.TestCase):
         sys.path[:0] = [str(DIST / "app"), str(DIST / "vendor")]
         from main import Batch
         from scan_context import parser
+        import pikepdf
 
         with tempfile.TemporaryDirectory(prefix="标书 测试 ", ignore_cleanup_errors=True) as temp:
             root = Path(temp)
@@ -131,6 +140,11 @@ class PackagedFormats(unittest.TestCase):
                     self.assertEqual(row["pages"], 1 if dest.suffix in (".xls", ".xlsx") else 2)
                     cleaned = dest.read_bytes()
                     self.assertNotEqual(original, cleaned)
+                    if dest.suffix == ".pdf":
+                        self.assertEqual(row["cleaned"], 2)
+                        with pikepdf.open(dest) as pdf:
+                            self.assertNotIn("/Author", pdf.docinfo)
+                            self.assertNotIn(b"Second Author", pdf.Root.Metadata.read_bytes())
                     self.assertEqual(parser(dest.suffix).verify(original, cleaned, dest.suffix), [])
                     outputs.append(str(dest))
                     print(dest.suffix, row["cleaned"], "fields,", row["pages"], "pages verified", flush=True)
@@ -144,6 +158,12 @@ class PackagedFormats(unittest.TestCase):
                 self.assertFalse(row["canClean"])
                 self.assertFalse(any(x["action"] in ("clean", "review") for x in row["items"]))
                 self.assertEqual((folder / row["name"]).read_bytes(), originals[row["name"]])
+            post.clean(str(root))
+            for row in post.rows:
+                self.assertEqual(row["status"], "unchanged", row)
+                self.assertEqual(row["layout"], "原样保存，未比对版式")
+                self.assertEqual(Path(row["dest"]).read_bytes(),
+                                 (batch.output / "已清理文件" / row["name"]).read_bytes())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 param([switch]$Smoke)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
-$dest = Join-Path $project 'dist\BidPrivacy-1.4'
+$dest = Join-Path $project 'dist\BidPrivacy-1.4.2'
 $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $exeName = -join ([char[]](0x6807,0x5C0F,0x51C0))
 $target = if($Smoke){ @('/target:exe','/define:TEST',"/out:$dest\Smoke.exe") }else{ @('/target:winexe',"/out:$dest\$exeName.exe") }

@@ -2,7 +2,7 @@
 import io,os,sys,unittest
 from pathlib import Path
 project=Path(__file__).resolve().parents[1]
-base=project/'dist/BidPrivacy-1.4' if os.getenv("BID_TEST_DIST")=="1" else project
+base=project/'dist/BidPrivacy-1.4.2' if os.getenv("BID_TEST_DIST")=="1" else project
 sys.path[:0]=[str(base/'app'),str(base/'vendor')]
 from scan_context import Context, reserved
 from identifiers import classify

@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import shutil,hashlib
 ROOT=Path(__file__).resolve().parents[1]
-DIST=ROOT/'dist'/'BidPrivacy-1.4'
+DIST=ROOT/'dist'/'BidPrivacy-1.4.2'
 release=ROOT/'release'
 release.mkdir(exist_ok=True)
 for name in ['使用说明.txt','验收记录.txt']:
@@ -45,10 +45,10 @@ def make(base,filename,folders,names,prefix):
         print(target.name,len(z.namelist()),target.stat().st_size,'bytes',flush=True)
     with target.open('rb') as stream:sha=hashlib.file_digest(stream,'sha256').hexdigest()
     return sha+'  '+filename+'\n'
-s=make(ROOT,'标小净-1.4-source.zip',['desktop','app','tests','tools'],
+s=make(ROOT,'标小净-1.4.2-source.zip',['desktop','app','tests','tools'],
        ['README.md','docs/DEPLOY.md','docs/home.png','使用说明.txt','验收记录.txt'],'BidPrivacy')
-s+=make(DIST,'标小净-1.4-win-x64.zip',['app','runtime','vendor','LibreOffice','licenses'],
+s+=make(DIST,'标小净-1.4.2-win-x64.zip',['app','runtime','vendor','LibreOffice','licenses'],
         ['标小净.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll',
          'WebView2Loader.dll','使用说明.txt','验收记录.txt'],'BidPrivacy')
-(release/'SHA256SUMS-标小净-1.4.txt').write_text(s,encoding='utf-8')
+(release/'SHA256SUMS-标小净-1.4.2.txt').write_text(s,encoding='utf-8')
 print(s)

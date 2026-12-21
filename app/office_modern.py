@@ -16,7 +16,8 @@ from zipfile import ZipFile
 
 from lxml import etree as ET
 
-from scan_context import reserved
+from scan_context import plain_xml_text, reserved
+from device_choice import device_kind, keeping_devices
 from encoded_metadata import decode, eligible_name, private_slot
 from identifiers import classify, normalized_key, personal_property, protected_origin, standalone_contact
 
@@ -143,7 +144,8 @@ def _properties(part, root):
                     and child.get("fmtid","").upper()=="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"
                     and re.fullmatch(r"[1-9][0-9]{0,8}",child.get("pid",""))
                     and int(child.get("pid"))>=2 and not len(child[0])
-                    and standalone_contact(key,child[0].text)):
+                    and (contact := standalone_contact(key,child[0].text))
+                    and not (keeping_devices() and device_kind(contact))):
                 role="standalone"
             yield _Property(part, key, child[0] if scalar else child, role,
                             bool(_PHONE_OR_NAME.search(key) or key.casefold() in _CUSTOM_SAFE), True)
@@ -378,8 +380,7 @@ def _optional_property(prop, refs, blocked, ctx, edits, counts):
             # The core property is independent of body headings, sheet names
             # and custom properties with a similar label.
             valid = (valid and node.getparent().tag == f"{{{_CP}}}coreProperties"
-                     and set(node.attrib) <= {"{http://www.w3.org/XML/1998/namespace}lang"}
-                     and not reserved(raw))
+                     and plain_xml_text(node) and not reserved(raw))
         elif role == "revision":
             valid = valid and not node.attrib and re.fullmatch(r"[0-9]{1,10}", raw)
         else:

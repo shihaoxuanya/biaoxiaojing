@@ -6,6 +6,7 @@ from urllib.parse import unquote
 import hashlib, re, ipaddress, warnings
 from PIL import Image
 from encoded_metadata import decode
+from device_choice import device_kind, device_record
 from identifiers import classify, iter_pairs, personal_property, protected_origin, standalone_contact
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +18,16 @@ MAX_ITEMS=14000
 SUPPORTED={'.docx','.doc','.xls','.xlsx','.pdf','.docm','.xlsm'}
 SUPPORTED_IMG={'.png','.jpg','.jpeg','.tif','.tiff','.bmp','.gif','.webp'}
 def digest(data):return hashlib.sha256(data).hexdigest()
+
+def plain_xml_text(node):
+    """Accept only literal metadata with optional XML language and whitespace hints."""
+    xml = "{http://www.w3.org/XML/1998/namespace}"
+    if len(node) or set(node.attrib) - {xml + "lang", xml + "space"}:
+        return False
+    lang = node.get(xml + "lang", "")
+    return (node.get(xml + "space", "default") in {"default", "preserve"}
+            and (not lang or re.fullmatch(r"[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*", lang) is not None))
+
 def parser(ext):
     if ext=='.pdf':
         import portable_pdf as m
@@ -56,14 +67,17 @@ class Context:
         self.assets_hash=[]
         self.decoded_layers=0
         self.decode_work=0
-    def _entry(self,kind,where,value,action,reason):
+    def _entry(self,kind,where,value,action,reason,*,group_device=False):
         if len(self.items)>=MAX_ITEMS:
             if '发现项过多，已停止收集' not in self.unknown:self.unknown.append('发现项过多，已停止收集')
             return
         key=tuple(str(x) for x in (kind,where,value,action,reason))
         if key not in self.seen:
             self.seen.add(key)
-            self.items.append(dict(zip(['kind','where','value','action','reason'],key)))
+            entry=dict(zip(['kind','where','value','action','reason'],key))
+            if action=='clean' and (group_device or device_kind(kind)):
+                entry['deviceOptional']=True
+            self.items.append(entry)
     def add(self,kind,location,value,action='review',reason=''):
         if action=='clean' and reserved(str(value)):
             action='review';reason='可能含来源、网络或设备标识，保留原值供核对'
@@ -95,8 +109,10 @@ class Context:
         if clean and (not rec.private_only or self.depth):
             raise ValueError('编码记录不满足独立清理条件')
         why=reason or ('已确认整条属性只含独立的个人字段' if clean else '')
+        grouped=clean and device_record(rec)
         for kind,path,value in rec.hits:
-            self._entry(kind,self.prefix+str(location)+path,value,'clean' if clean else 'review',why)
+            self._entry(kind,self.prefix+str(location)+path,value,'clean' if clean else 'review',why,
+                        group_device=grouped)
         if not clean:
             seen={v for kind,_,v in rec.hits if kind.startswith("疑似 ")}
             for path,value in rec.texts:

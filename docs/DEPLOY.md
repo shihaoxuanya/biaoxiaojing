@@ -1,4 +1,4 @@
-# 标小净 1.4 · Windows 部署指南
+# 标小净 1.4.2 · Windows 部署指南
 
 [返回首页](../README.md) · [部署到办公电脑](#部署到办公电脑) · [首次运行与验收](#首次运行与验收) · [从源码构建](#从源码构建) · [离线部署](#离线部署) · [常见问题](#常见问题)
 
@@ -20,14 +20,14 @@
 
 ### 2. 根据收到的文件启动
 
-- **收到 `标小净.exe`**，把它放在本地目录，双击打开。首次启动会核验并展开约 721 MiB 的组件，后续启动会核验并复用缓存。无需手动进入缓存目录。
-- **收到 `标小净-1.4-win-x64.zip`**，右键选择“全部解压缩”，解压至新的短路径，例如 `C:\Apps\BXJ`，打开其中的 `BidPrivacy\标小净.exe`。保留同目录的 `app`、`runtime`、`vendor`、`LibreOffice` 和 DLL 文件。
-- **收到 `标小净-1.4-source.zip` 或仓库下载的 ZIP**，解压后找到同时包含 `app`、`desktop`、`tools` 的目录。这里是源码根目录，请继续按[从源码构建](#从源码构建)操作。
+- **收到 `标小净-1.4.2.exe`**，把它放在本地目录，双击打开。首次启动会核验并展开约 721 MiB 的组件，后续启动会核验并复用缓存。无需手动进入缓存目录。
+- **收到 `标小净-1.4.2-win-x64.zip`**，右键选择“全部解压缩”，解压至新的短路径，例如 `C:\Apps\BXJ`，打开其中的 `BidPrivacy\标小净.exe`。保留同目录的 `app`、`runtime`、`vendor`、`LibreOffice` 和 DLL 文件。
+- **收到 `标小净-1.4.2-source.zip` 或仓库下载的 ZIP**，解压后找到同时包含 `app`、`desktop`、`tools` 的目录。这里是源码根目录，请继续按[从源码构建](#从源码构建)操作。
 
 当前程序没有代码签名。请从可信的分发者获取程序。若对方提供了校验值，可在程序所在目录打开 PowerShell 执行以下命令，将结果与对方提供的 SHA-256 逐字对照。如不一致，先重新获取文件。
 
 ```powershell
-Get-FileHash -LiteralPath .\标小净.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\标小净-1.4.2.exe -Algorithm SHA256
 ```
 
 ### 3. 批量部署与升级
@@ -58,7 +58,7 @@ Get-FileHash -LiteralPath .\标小净.exe -Algorithm SHA256
 | --- | --- |
 | Git | 克隆私有仓库时使用有权限的账号。已有源码 ZIP 可跳过克隆。 |
 | [CPython 3.12](https://www.python.org/downloads/release/python-31210/) | 使用完整的 Windows x64 安装，启用 pip。构建脚本会复制标准库和 DLL。 |
-| [LibreOffice x64](https://www.libreoffice.org/download/download-libreoffice/) | 安装在 `%ProgramFiles%\LibreOffice`。1.4 测试环境使用 26.2.3.2。换版本后请复测排版。 |
+| [LibreOffice x64](https://www.libreoffice.org/download/download-libreoffice/) | 安装在 `%ProgramFiles%\LibreOffice`。1.4.2 测试环境使用 26.2.3.2。换版本后请复测排版。 |
 | .NET Framework C# 编译器 | 脚本调用系统目录中的 `Framework64\v4.0.30319\csc.exe`。 |
 | [WebView2 SDK 1.0.2903.40](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) | 第 4 步下载并解压。SDK 提供编译引用，办公电脑上的 WebView2 Runtime 负责显示界面。 |
 
@@ -136,12 +136,12 @@ Get-Item -LiteralPath .\deps\wv\lib\net462\Microsoft.Web.WebView2.Core.dll,
 & $python -B .\tools\build.py
 if ($LASTEXITCODE -ne 0) { throw '组装运行目录失败。' }
 & .\tools\compile.ps1
-$dist = '.\dist\BidPrivacy-1.4'
+$dist = '.\dist\BidPrivacy-1.4.2'
 $runtime = Join-Path $dist 'runtime\python.exe'
 Get-Item -LiteralPath $runtime, (Join-Path $dist '标小净.exe') | Select-Object FullName
 ```
 
-此时可双击 `dist\BidPrivacy-1.4\标小净.exe` 预览程序。这个目录里的启动器依赖同目录组件，请保留整套目录，测试后关闭窗口再继续。仓库已含图标 `desktop\shield.ico`。
+此时可双击 `dist\BidPrivacy-1.4.2\标小净.exe` 预览程序。这个目录里的启动器依赖同目录组件，请保留整套目录，测试后关闭窗口再继续。仓库已含图标 `desktop\shield.ico`。
 
 ### 6. 验证备份和五种文档格式
 
@@ -164,28 +164,28 @@ if ($LASTEXITCODE -ne 0) { throw '文档测试失败。' }
 if ($LASTEXITCODE -ne 0) { throw '运行包生成失败。' }
 & $runtime -I -B -X utf8 .\tools\build_single.py
 if ($LASTEXITCODE -ne 0) { throw 'EXE 生成失败。' }
-$hash = (Get-FileHash .\release\标小净.exe -Algorithm SHA256).Hash
-$line = Get-Content .\release\SHA256SUMS-标小净-1.4-single.txt -Encoding UTF8
-if ($line -ne "$hash  标小净.exe") { throw 'EXE 校验失败。' }
-Get-Item .\release\标小净.exe | Select-Object FullName, Length
+$hash = (Get-FileHash .\release\标小净-1.4.2.exe -Algorithm SHA256).Hash
+$line = Get-Content .\release\SHA256SUMS-标小净-1.4.2-single.txt -Encoding UTF8
+if ($line -ne "$hash  标小净-1.4.2.exe") { throw 'EXE 校验失败。' }
+Get-Item .\release\标小净-1.4.2.exe | Select-Object FullName, Length
 ```
 
 | 生成文件 | 用途 |
 | --- | --- |
-| `release\标小净.exe` | 直接交给办公用户运行 |
-| `release\SHA256SUMS-标小净-1.4-single.txt` | 核对交付 EXE 的 SHA-256 |
-| `release\标小净-1.4-win-x64.zip` | 完整运行目录，解压后使用 |
-| `release\标小净-1.4-source.zip` | 源码、文档、测试和构建脚本 |
-| `release\SHA256SUMS-标小净-1.4.txt` | 核对两个 ZIP 的 SHA-256 |
+| `release\标小净-1.4.2.exe` | 直接交给办公用户运行 |
+| `release\SHA256SUMS-标小净-1.4.2-single.txt` | 核对交付 EXE 的 SHA-256 |
+| `release\标小净-1.4.2-win-x64.zip` | 完整运行目录，解压后使用 |
+| `release\标小净-1.4.2-source.zip` | 源码、文档、测试和构建脚本 |
+| `release\SHA256SUMS-标小净-1.4.2.txt` | 核对两个 ZIP 的 SHA-256 |
 
 ### 8. 验证最终程序
 
-用刚生成的 `release\标小净.exe` 启动一次，等主界面出现后关闭。按[首次运行与验收](#首次运行与验收)手动验证，或继续执行以下命令。命令通过本次运行包的摘要定位真实缓存，检查备份、清理、报告和重新打开副本后的复检结果。
+用刚生成的 `release\标小净-1.4.2.exe` 启动一次，等主界面出现后关闭。按[首次运行与验收](#首次运行与验收)手动验证，或继续执行以下命令。命令通过本次运行包的摘要定位真实缓存，检查备份、清理、报告和重新打开副本后的复检结果。
 
 ```powershell
-$zip = '.\release\标小净-1.4-win-x64.zip'
+$zip = '.\release\标小净-1.4.2-win-x64.zip'
 $id = (Get-FileHash $zip -Algorithm SHA256).Hash.Substring(0,16).ToLowerInvariant()
-$cache = Join-Path $env:LOCALAPPDATA "BidPrivacy\1.4-$id"
+$cache = Join-Path $env:LOCALAPPDATA "BidPrivacy\1.4.2-$id"
 & $runtime -I -B -X utf8 .\tests\test_single_runtime.py $cache -v
 if ($LASTEXITCODE -ne 0) { throw '启动后的运行环境验证失败。' }
 ```
@@ -203,7 +203,7 @@ if ($LASTEXITCODE -ne 0) { throw '运行包验证失败。' }
 
 **构建机也不联网。** 预先准备源码、完整的 Python 3.12 x64、LibreOffice x64、系统运行库和 WebView2 SDK 压缩包。SDK 应放到项目的 `deps\wv.zip`。Python 依赖可按下列任一方式准备。
 
-- **已有同版构建产物**，从可信的 1.4 运行包中复制整个 `BidPrivacy\vendor` 文件夹到源码根目录，确认能看到 `vendor\pikepdf` 和 `vendor\packaging-26.4.dist-info`。不要复制到 `vendor\vendor`。跳过第 3 步和第 4 步的下载命令，直接从 `$expected = ...` 开始校验、解压，然后执行第 5 步及后续步骤。
+- **已有同版构建产物**，从可信的 1.4.2 运行包中复制整个 `BidPrivacy\vendor` 文件夹到源码根目录，确认能看到 `vendor\pikepdf` 和 `vendor\packaging-26.4.dist-info`。不要复制到 `vendor\vendor`。跳过第 3 步和第 4 步的下载命令，直接从 `$expected = ...` 开始校验、解压，然后执行第 5 步及后续步骤。
 - **需要准备离线安装包**，在联网的 Windows x64 电脑上准备相同的 Python 3.12，设置第 2 步的 `$python`，并只执行第 3 步定义 `$packages` 的部分。然后下载依赖。
 
 ```powershell

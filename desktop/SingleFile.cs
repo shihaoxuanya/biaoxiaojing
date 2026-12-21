@@ -12,10 +12,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("标小净 1.4 单文件版")]
+[assembly: AssemblyTitle("标小净 1.4.2 单文件版")]
 [assembly: AssemblyProduct("标小净")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyFileVersion("1.4.2.0")]
 
 // This executable has no third-party assembly dependencies. The existing,
 // unmodified desktop program runs from a per-user directory, never from RAM.
@@ -43,7 +43,7 @@ internal sealed class ReleaseCache {
         if (String.IsNullOrEmpty(local) || !Path.IsPathRooted(local))
             throw new IOException("找不到当前用户的本地应用目录。");
         home = Path.Combine(local, "BidPrivacy");
-        target = Path.Combine(home, "1.4-" + Bundle.ZipHash.Substring(0, 16));
+        target = Path.Combine(home, "1.4.2-" + Bundle.ZipHash.Substring(0, 16));
     }
     static Stream Resource(string name) {
         var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
@@ -239,7 +239,7 @@ internal sealed class StartupForm : Form {
     int last = -1;
     string message = "";
     public StartupForm() {
-        Text = "标小净 1.4";
+        Text = "标小净 1.4.2";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

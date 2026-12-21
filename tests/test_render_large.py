@@ -15,7 +15,7 @@ import unittest
 from zipfile import ZIP_DEFLATED, ZipFile
 
 TESTS = Path(__file__).resolve().parent
-DIST = Path(os.getenv("BID_TEST_DIST_DIR", TESTS.parent / "dist" / "BidPrivacy-1.4")).resolve()
+DIST = Path(os.getenv("BID_TEST_DIST_DIR", TESTS.parent / "dist" / "BidPrivacy-1.4.2")).resolve()
 PYTHON = DIST / "runtime" / "python.exe"
 PAGES, PER_PAGE = 17, 5
 COUNT = PAGES * PER_PAGE

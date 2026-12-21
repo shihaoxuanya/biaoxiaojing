@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile, zipfile, unittest
 
 PROJECT=Path(__file__).resolve().parents[1]
-ZIP=PROJECT/'release'/'标小净-1.4-win-x64.zip'
+ZIP=PROJECT/'release'/'标小净-1.4.2-win-x64.zip'
 
 def smoke(root):
     from base64 import b64encode
@@ -24,7 +24,8 @@ def smoke(root):
     with zipfile.ZipFile(path) as z:
         parts={k:z.read(k).decode('utf8') for k in z.namelist()}
     parts['docProps/core.xml']=parts['docProps/core.xml'].replace('</cp:coreProperties>',
-        '<dc:title>报价说明</dc:title><dc:subject>项目清单</dc:subject></cp:coreProperties>')
+        '<dc:title xml:space="preserve">报价说明</dc:title>'
+        '<dc:subject xml:lang="zh-CN" xml:space="default">项目清单</dc:subject></cp:coreProperties>')
     parts['docProps/app.xml']=f'<Properties xmlns="{OD}extended-properties"><Template>Normal</Template></Properties>'
     demo='cadb'*8
     record=b64encode(('{"hdid":"'+demo+'"}').encode()).decode()
@@ -59,6 +60,9 @@ def smoke(root):
     pic.save(samples/'模拟扫描页.pdf','PDF',resolution=150)
     batch=main.Batch(None,lambda **e:None)
     batch.scan([samples])
+    assert not batch.include_devices and batch.device_count
+    assert any(i['value']==demo and i['action']=='info' for r in batch.rows for i in r['items'])
+    batch.select_devices(True)
     word=next(row for row in batch.rows if row['name']==path.name)
     pdf=next(row for row in batch.rows if row['name'].endswith('.pdf'))
     assert word['status']=='ready',word
